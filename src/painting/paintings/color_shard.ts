@@ -18,8 +18,9 @@ const { SIZE, BOB, BOB_SPEED, SPIN_SPEED, GLOW, LIGHT_INTENSITY, LIGHT_RANGE, DI
 let time = 0;
 
 /* GÉNÉRATION */
-// Éclat de la couleur d'un tableau, posé dans sa zone (position locale à la zone)
-export function createColorShard(zone:Zone, position:Vector3):void {
+// Éclat de la couleur d'un tableau, posé dans sa zone (position locale à la zone).
+// isAvailable : tant qu'elle renvoie faux, l'éclat reste caché (ex. fenêtres de Van Gogh à rallumer)
+export function createColorShard(zone:Zone, position:Vector3, isAvailable:() => boolean = () => true):void {
     const name  = zone.name;
     const color:Color3 = COLORS.LIST.find(entry => entry.NAME === name)!.PAINT;
 
@@ -48,9 +49,13 @@ export function createColorShard(zone:Zone, position:Vector3):void {
     };
     if( hasColor(name) ) hide();
 
-    // Flottement et rotation, seulement quand la zone est active
+    // Flottement et rotation, seulement quand la zone est active.
+    // Caché : invisible et lumière à zéro (on évite d'activer une lumière, qui recompilerait les shaders)
     hooksRenderLoop.set(`shard.${name}.float`, () => {
         if( activeZone !== zone || !shard.isEnabled() ) return;
+        const available = isAvailable();
+        shard.isVisible = available;
+        light.intensity = available ? LIGHT_INTENSITY : 0;
         shard.rotation.y = time * SPIN_SPEED;
         shard.position.y = position.y + Math.sin(time * BOB_SPEED) * BOB;
     });
@@ -59,7 +64,7 @@ export function createColorShard(zone:Zone, position:Vector3):void {
     interactions.set(`shard.${name}.pickup`, {
         label      : "Ramasser la couleur",
         priority   : PRIORITY,
-        getDistance: () => activeZone === zone && shard.isEnabled()
+        getDistance: () => activeZone === zone && shard.isEnabled() && isAvailable()
             ? getNearDistance(shard.getAbsolutePosition(), DISTANCE, HEIGHT_DIFF)
             : null,
         action     : () => {

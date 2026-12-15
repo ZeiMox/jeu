@@ -55,6 +55,7 @@ import "./painting/paintings/friedrich.ts";
 import "./painting/paintings/vangogh.ts";
 import "./painting/paintings/martin.ts";
 import "./painting/game/painting_enter.ts";
+import "./painting/game/weapon_hits.ts";
 // Fin
 import "./painting/game/lever_controls.ts";
 import "./painting/game/ending.ts";

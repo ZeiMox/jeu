@@ -210,7 +210,7 @@ export const ZONES = {
         BACK_COLOR  : Color3.FromHexString("#e8e4da"),
         GLOW_COLOR  : new Color3(2, 2.05, 2), // Blanc limbes, au-dessus du seuil du bloom
     },
-    MAX_LIGHTS: 6, // Lumières par matériau dans une zone (ambiante, soleil, torches, éclat…)
+    MAX_LIGHTS: 9, // Lumières par matériau dans une zone (ambiante, soleil, éclat, torches, lumières de rue…)
 
     // Tableau 1 — Le Voyageur contemplant une mer de nuages : pitons rocheux au-dessus des nuages
     FRIEDRICH: {
@@ -378,19 +378,34 @@ export const ZONES = {
         HILL_SIZE_MIN : 18,
         HILL_SIZE_MAX : 30,
         HILL_COLOR    : Color3.FromHexString("#2c4a8c"),
-        // Maisons du village : rangées de part et d'autre de la rue qui mène à l'église, fenêtres jaunes
-        HOUSE_ROWS    : [-6, 6, -12, 12], // x de chaque rangée (signe = côté de la rue)
+        // Maisons du village : deux rangées le long de la rue qui mène à l'église (fenêtres éteintes, à rallumer
+        // au pistolet), et derrière elles des maisons aveugles (sans fenêtres côté rue)
+        STREET_ROWS   : [-6, 6],   // x de chaque rangée (signe = côté de la rue)
+        BACK_ROWS     : [-12, 12],
         HOUSE_Z_MIN   : 1,
         HOUSE_Z_MAX   : 21,
         HOUSE_SPACING : 5,    // Entre deux maisons d'une rangée
         HOUSE_JITTER  : 1,    // Décalage aléatoire maximal (village irrégulier)
-        HOUSE_GAP_RATE: .2,   // Part des emplacements laissés vides
+        HOUSE_GAP_RATE: .2,   // Part des emplacements laissés vides (rangées du fond seulement)
+        HOUSE_SCALE_MIN: .85, // Maisons de tailles variées
+        HOUSE_SCALE_MAX: 1.2,
         HOUSE_WIDTH   : 3,
         HOUSE_HEIGHT  : 2.6,
         HOUSE_DEPTH   : 3.5,
         WALL_COLOR    : Color3.FromHexString("#5b6fa8"),
         ROOF_COLOR    : Color3.FromHexString("#1c2a5e"),
-        WINDOW_GLOW   : new Color3(1.8, 1.4, .4),
+        WINDOW_DARK   : Color3.FromHexString("#0b1230"),  // Fenêtre éteinte
+        WINDOW_GLOW   : new Color3(1.8, 1.4, .4),         // Fenêtre rallumée
+        WINDOW_FADE   : .8,   // Durée de l'allumage (s)
+        WINDOW_OFFSET : .08,  // Décollement des carreaux devant le mur (au-delà du contour)
+        // Une vraie lumière par paire de maisons face à face, au milieu de la rue : elle s'allume avec leurs fenêtres
+        STREET_LIGHT_Y        : 2.2,
+        STREET_LIGHT_COLOR    : Color3.FromHexString("#ffa733"),
+        STREET_LIGHT_INTENSITY: .9,
+        STREET_LIGHT_RANGE    : 7,
+        // Contour sombre façon trait de pinceau
+        OUTLINE_COLOR : Color3.FromHexString("#0a1233"),
+        OUTLINE_WIDTH : .04,
         WINDOW_SIZE   : .6,
         ROOF_HEIGHT   : 1.6,
         ROOF_OVERHANG : 1.15, // Le toit déborde des murs
@@ -400,21 +415,48 @@ export const ZONES = {
         SPIRE_HEIGHT   : 9,
         TOWER_SIZE     : new Vector3(2.2, 8, 2.2), // Tour du clocher, devant la nef
         SHARD_POSITION : new Vector3(0, 1.3, 17.5),  // Éclat jaune, devant la porte de l'église
-        // Cyprès sombre au premier plan
+        // Cyprès sombre au premier plan : un bouquet de flammes torsadées
         CYPRESS_POSITION: new Vector3(-2.5, 0, 1),
         CYPRESS_HEIGHT  : 11,
         CYPRESS_RADIUS  : 1.3,
+        CYPRESS_FLAMES  : 5,    // Nombre de flammes
+        CYPRESS_SPREAD  : .7,   // Écart des flammes autour du centre
+        CYPRESS_WAVES   : 7,    // Ondulations le long d'une flamme
+        CYPRESS_TWIST   : .45,  // Torsion (rad par unité de hauteur)
         CYPRESS_COLOR   : Color3.FromHexString("#14301f"),
-        // Ciel : étoiles et lune lumineuses
-        STAR_COUNT  : 40,
-        STAR_RADIUS : 70,   // Distance au centre
-        STAR_Y_MIN  : 25,
-        STAR_Y_MAX  : 55,
-        STAR_SIZE   : 1.6,
-        STAR_GLOW   : new Color3(2.4, 2.2, 1.1),
-        MOON_POSITION: new Vector3(-45, 45, 55),
-        MOON_SIZE    : 9,
-        MOON_GLOW    : new Color3(2.6, 2.2, .9),
+        CYPRESS_LIGHT   : Color3.FromHexString("#2f5a3a"),
+        // Collines bleues au loin, en anneau
+        FAR_HILLS       : { DISTANCE: 95, HEIGHT_MIN: 5, HEIGHT_MAX: 15, COLOR: Color3.FromHexString("#1d2f63") },
+        FAR_HILL_SEGMENTS: 120,
+        // Ciel tourbillonnant (shader)
+        SKY: {
+            DIAMETER  : 900,
+            TOP       : Color3.FromHexString("#0b1a4d"),
+            HORIZON   : Color3.FromHexString("#2b4f92"),
+            STROKE    : Color3.FromHexString("#5f88cf"),
+            LIGHT     : Color3.FromHexString("#cfe0ee"),
+            STAR_COLOR: new Color3(2.2, 1.9, .8),
+            MOON_COLOR: new Color3(2.6, 2.1, .7),
+            SCALE     : 2.2,
+            STRIPES   : 9,
+            DRIFT     : .01,
+        },
+        // Tourbillons : direction du centre (par rapport à la zone, le village est vers +Z), rayon (rad),
+        // torsion de base, vitesse de rotation (rad/s)
+        VORTICES: [
+            { DIRECTION: new Vector3(-.15, .45, 1), RADIUS: .32, STRENGTH: 6,  SPIN: .35 },
+            { DIRECTION: new Vector3(.3, .35, 1),   RADIUS: .2,  STRENGTH: -4, SPIN: -.45 },
+            { DIRECTION: new Vector3(-.7, .3, .8),  RADIUS: .18, STRENGTH: 3,  SPIN: .3 },
+        ],
+        // Étoiles tirées au hasard devant le joueur ; lune en haut à droite comme dans le tableau
+        STAR_COUNT    : 11,
+        STAR_AZIMUTH  : 1.3,   // Demi-angle (rad) de part et d'autre de +Z
+        STAR_HEIGHT_MIN: .25,  // Hauteur de la direction (y avant normalisation)
+        STAR_HEIGHT_MAX: 1.1,
+        STAR_SIZE_MIN : .02,   // Rayon apparent (rad)
+        STAR_SIZE_MAX : .035,
+        MOON_DIRECTION: new Vector3(.8, .6, .9),
+        MOON_SIZE     : .05,
         SEED         : 23,
     },
 
