@@ -1,4 +1,4 @@
-import { Color3, Color4, Vector3 } from "@babylonjs/core";
+import { Color3, Color4, Vector3, Vector2 } from "@babylonjs/core";
 
 /*
     Toutes les constantes du jeu « Les Limbes ».
@@ -222,8 +222,8 @@ export const ZONES = {
         EXIT_YAW : Math.PI,
         FALL_LIMIT_Y: -8,  // Chute dans la mer de nuages → retour au dernier rocher
         ATMOSPHERE: {
-            FOG_COLOR        : Color3.FromHexString("#c9d6df"),
-            FOG_DENSITY      : .012,
+            FOG_COLOR        : Color3.FromHexString("#dfe3e0"), // = horizon du ciel : la brume s'y fond
+            FOG_DENSITY      : .011,
             AMBIENT_SKY      : Color3.FromHexString("#f4f1ea"),
             AMBIENT_GROUND   : Color3.FromHexString("#7d8a90"),
             AMBIENT_INTENSITY: .8,
@@ -242,24 +242,84 @@ export const ZONES = {
             { X: 1,    Z: 27.5, TOP: 2.4, RADIUS: 3.5 },
         ],
         PEAK_BOTTOM : -30,  // Les pitons plongent dans les nuages
-        PEAK_SIDES  : 7,    // Pitons taillés, low-poly
-        ROCK_COLOR  : Color3.FromHexString("#5d5a52"),
+        PEAK_FLARE  : 1.35, // Le pied d'un piton est plus large que son sommet
         WEAPON_PEAK : 3,    // Le pistolet est posé sur ce piton
         TRAVELER_PEAK: 6,   // Le voyageur se tient sur ce piton, de dos
         TRAVELER_OFFSET: new Vector3(0, 0, 1.2),  // Par rapport au centre du piton
-        TRAVELER_COAT  : Color3.FromHexString("#2f4a2a"),
-        TRAVELER_SKIN  : Color3.FromHexString("#d9b48f"),
-        TRAVELER_HAIR  : Color3.FromHexString("#6b4a2b"),
-        COAT_TOP       : .5,   // Manteau : cône tronqué
-        COAT_BOTTOM    : .9,
-        COAT_HEIGHT    : 1.6,
-        HEAD_SIZE      : .42,
-        SHARD_OFFSET   : new Vector3(0, 1.3, -.6),  // Éclat vert, devant le voyageur (par rapport au piton)
-        // Mer de nuages : grand plan clair + bouffées lentes
+        SHARD_OFFSET   : new Vector3(-1.4, 1.4, .5), // Éclat vert, flottant à gauche du voyageur (par rapport au piton)
+        // Le voyageur, de dos : redingote vert sombre, cheveux roux au vent, canne à droite, un pied sur un rocher
+        TRAVELER: {
+            COAT     : Color3.FromHexString("#22351f"),
+            TROUSERS : Color3.FromHexString("#1b2418"),
+            SKIN     : Color3.FromHexString("#d9b48f"),
+            HAIR     : Color3.FromHexString("#b8742f"),
+            CANE     : Color3.FromHexString("#5a4330"),
+            LEG_LENGTH : .85,
+            LEG_RADIUS : .085,
+            TORSO_HEIGHT: .75,
+            TORSO_TOP  : .40,  // Diamètres
+            TORSO_BOTTOM: .48,
+            SKIRT_HEIGHT: .6,  // Pans de la redingote
+            SKIRT_BOTTOM: .72,
+            HEAD_SIZE  : .25,
+            HAIR_TUFTS : 9,
+            STEP_ROCK  : new Vector3(.22, .22, .25), // Rocher sous le pied gauche, levé
+            CANE_LENGTH: 1.05,
+            WIND_SPEED : 1.6,  // Rafales (radians / seconde)
+            COAT_SWAY  : .07,  // Balancement des pans
+            HAIR_SWAY  : .35,
+            LOOK_SWAY  : .12,  // Il tourne lentement la tête
+        },
+        // Tutoriel : messages du HUD au bon moment (les actions [E] restent prioritaires)
+        TUTORIAL: {
+            MOVE_TIME : 6,        // Secondes d'affichage du message de déplacement à l'arrivée
+            JUMP_ZONE : [-1, 2.5], // z (local) où l'on propose de sauter : bord du premier rocher
+        },
+        // Rochers « peints » : facettes, strates brun-rouge, mousse sur le dessus (comme le premier plan du tableau)
+        ROCK: {
+            SIDES     : 9,
+            RINGS     : 7,
+            JITTER    : .12,  // Irrégularité des facettes (part du rayon)
+            DARK      : Color3.FromHexString("#3e3129"),
+            LIGHT     : Color3.FromHexString("#7a6150"),
+            MOSS      : Color3.FromHexString("#5d6b3c"),
+            STRATA    : 1.3,  // Fréquence des strates (par unité de hauteur)
+        },
+        // Rochers et sapins du décor, au loin, qui émergent de la brume
+        DECOR_ROCKS: {
+            COUNT     : 16,
+            VARIANTS  : 4,    // Formes différentes (instanciées)
+            RING_MIN  : 22,   // Distance au centre de la zone
+            RING_MAX  : 75,
+            CLEAR_X   : 9,    // Couloir libre autour du parcours (|x| < CLEAR_X entre ces z)
+            CLEAR_Z   : [-14, 34],
+            HEIGHT_MIN: 6,    // Hauteur au-dessus des nuages
+            HEIGHT_MAX: 16,
+            WIDTH_MIN : 2.5,
+            WIDTH_MAX : 6,
+            TREE_RATE : .6,   // Part des rochers qui portent des sapins
+            TREES_MAX : 4,
+        },
+        TREE: {
+            HEIGHT : 1.6,
+            RADIUS : .45,
+            TRUNK  : .35,
+            COLOR  : Color3.FromHexString("#2e3a2a"),
+            TRUNK_COLOR: Color3.FromHexString("#3b2c22"),
+        },
+        // Mer de nuages : plan clair + couches de nuages qui dérivent + bouffées
         CLOUDS_Y      : -6,
-        CLOUDS_SIZE   : 400,
-        CLOUDS_COLOR  : Color3.FromHexString("#eef2f4"),
-        CLOUDS_GLOW   : Color3.FromHexString("#8c969c"),
+        CLOUDS_SIZE   : 600,
+        CLOUDS_COLOR  : Color3.FromHexString("#eef1ef"),
+        CLOUDS_GLOW   : Color3.FromHexString("#9aa3a3"),
+        CLOUD_LAYERS: [
+            { Y: .8,  ALPHA: .9,  SPEED: new Vector2(.004, .0015), TILES: 5 },
+            { Y: 2.4, ALPHA: .75, SPEED: new Vector2(.007, -.001), TILES: 7 },
+            { Y: 3.6, ALPHA: .5,  SPEED: new Vector2(.011, .002),  TILES: 9 },
+        ],
+        CLOUD_TEXTURE : 512,
+        CLOUD_BLOBS   : 70,
+        CLOUD_COLOR   : Color3.FromHexString("#f6f7f4"),
         PUFF_CAPACITY : 300,
         PUFF_RATE     : 40,
         PUFF_AREA     : 60,   // Demi-côté de la zone d'émission
@@ -271,13 +331,23 @@ export const ZONES = {
         PUFF_DRIFT    : new Vector3(.6, .05, .2),
         PUFF_PREWARM_CYCLES: 80,
         PUFF_PREWARM_STEP  : 10,
-        // Montagnes au loin
-        MOUNTAIN_COUNT : 9,
-        MOUNTAIN_RING  : 70,  // Distance au centre
-        MOUNTAIN_SPREAD: 25,
-        MOUNTAIN_HEIGHT_MIN: 15,
-        MOUNTAIN_HEIGHT_MAX: 35,
-        MOUNTAIN_COLOR : Color3.FromHexString("#8a9aa6"),
+        // Ciel : dégradé bleu-gris → horizon lumineux, longues traînées de nuages
+        SKY: {
+            DIAMETER: 900,
+            TOP     : Color3.FromHexString("#7d97b3"),
+            MIDDLE  : Color3.FromHexString("#b8c7d3"),
+            HORIZON : Color3.FromHexString("#dfe3e0"), // = brouillard
+            STREAKS : 26,
+            STREAK_COLOR: "rgba(250, 248, 240, 0.45)",
+            TEXTURE : 512,
+        },
+        // Montagnes au loin : deux chaînes en anneau, la plus lointaine plus pâle (perspective atmosphérique).
+        // BUMP : un grand sommet marqué (à gauche, comme dans le tableau)
+        RIDGES: [
+            { DISTANCE: 170, HEIGHT_MIN: 3,  HEIGHT_MAX: 13, COLOR: Color3.FromHexString("#9dabb5"), BUMP_ANGLE: -.55, BUMP_HEIGHT: 17, BUMP_WIDTH: .16 },
+            { DISTANCE: 280, HEIGHT_MIN: 8,  HEIGHT_MAX: 22, COLOR: Color3.FromHexString("#bcc6cc"), BUMP_ANGLE: .7,   BUMP_HEIGHT: 14, BUMP_WIDTH: .25 },
+        ],
+        RIDGE_SEGMENTS: 160,
         SEED           : 11,
     },
 

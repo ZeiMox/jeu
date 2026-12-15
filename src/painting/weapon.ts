@@ -31,6 +31,8 @@ const {
 export const weaponHits:Map<string, (mesh:AbstractMesh, point:Vector3) => void> = new Map();
 // États
 let equipped = false;
+// Premier tir effectué
+let fired = false;
 let cooldown = 0;
 const projectiles:Projectile[] = [];
 const paint = DEFAULT_PAINT.clone();
@@ -108,6 +110,7 @@ function fire():void {
     if( !equipped || cooldown > 0 || !arePlayerControlsEnabled() ) return;
     if( document.pointerLockElement !== scene.getEngine().getRenderingCanvas() ) return;
     cooldown = FIRE_DELAY;
+    fired    = true;
     // Point visé
     // (la caméra est rattachée au joueur : origine = sa position dans le monde)
     const aim = playerCamera.getForwardRay(AIM_RANGE, playerCamera.getWorldMatrix(), playerCamera.globalPosition);
@@ -168,6 +171,10 @@ export function equipWeapon():void {
 }
 export function isWeaponEquipped():boolean {
     return equipped;
+}
+// A-t-il déjà tiré au moins une fois ? (tutoriel)
+export function hasFiredWeapon():boolean {
+    return fired;
 }
 // Nouvelle couleur de peinture (la dernière obtenue)
 export function setWeaponPaint(color:Color3):void {
