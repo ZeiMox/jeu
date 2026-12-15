@@ -1,0 +1,102 @@
+# Game design — « Les Limbes »
+
+## Synopsis
+
+Un personnage qui a tout oublié se réveille dans un couloir qui semble infini. Sur les côtés, des tableaux
+comme dans un musée. On peut entrer dans les tableaux et se balader dedans. Objectif : sortir du couloir.
+Inspirations : *Link Click* (entrer dans une image et vivre le moment qu'elle montre), les limbes de
+*Harry Potter et les Reliques de la Mort, partie 2* (gare blanche et brumeuse).
+
+## Boucle de jeu
+
+1. Réveil au sol dans les limbes, le wagon blanc à côté.
+2. E pour monter : le wagon avance **tout seul** jusqu'au tableau suivant et s'arrête.
+3. E pour descendre, E devant le cadre pour entrer. Exploration libre du tableau.
+4. On récupère **la couleur** du tableau (un éclat de couleur à ramasser avec E).
+5. On ressort ; le wagon et les rails se colorent ; on remonte, le wagon va jusqu'au tableau suivant.
+6. Après la 3ᵉ couleur, le wagon va jusqu'au bout : **levier** (clic) → la **porte** s'ouvre → on avance vers la
+   lumière → fondu au blanc → écran titre. La lumière reste un mystère.
+
+## Le couloir des limbes (hub)
+
+Ambiance : blanc tirant sur le vert menthe pâle, quasi monochrome, rares touches chaudes au bord des lumières.
+
+- Enfilade d'**arcades et de colonnes** des deux côtés, **voûte nervurée**, sol clair légèrement brillant.
+- Les ouvertures entre les colonnes **brûlent de lumière** (émissif > 1 + bloom fort).
+- **Brouillard** dense et clair ; **nappe de brume au sol** (particules larges, lentes, très transparentes).
+- **Bancs blancs** entre les colonnes, **cadres dorés/blancs** des tableaux sur les côtés.
+- **Lumière au fond** qu'on n'atteint jamais : elle recule quand on avance. C'est l'élément qui attire l'œil.
+- Rendu « rêve » : vignette, léger depth of field.
+- **Wagon** : fait par nous, en code, **inspiré** d'un chariot de mine style Gringotts sans le copier
+  (grandes roues à rayons, lanternes, châssis bois/métal). **Blanc limbes** au départ, puis se colore au fil de la progression.
+- Les **rails** sont blancs comme la salle au départ, puis se colorent aussi.
+- Le rail serpente entre les colonnes, monte au-dessus des arcades : il doit être plaisant, pas une ligne droite.
+- **Descente aux enfers** : le tronçon vers le tableau 3 plonge sous le sol du couloir, dans un puits qui
+  passe du blanc pur au sombre et au rouge.
+- **Remontée vers la lumière** : après le rouge, le dernier tronçon remonte (looping si possible) jusqu'à la porte.
+- **Mur de brume** : à pied, le joueur ne peut pas dépasser l'arrêt débloqué ; la brume avance avec la progression.
+- **Vraies lumières** : spots au-dessus des cadres, en plus de la lumière ambiante.
+- **GLB animé** (ajouté après la v1) : oiseaux ou papillons blancs qui volent sous la voûte.
+- La **porte** se trouve au bout du rail, **avant** la lumière.
+
+## Tableau 1 — *Le Voyageur contemplant une mer de nuages* (Caspar David Friedrich, 1818) → vert
+
+- Rôle : **tutoriel** (déplacement, saut, ramassage).
+- Décor : pitons rocheux low-poly qui émergent d'une mer de nuages (grand plan + particules lentes),
+  montagnes au loin, ciel nuageux clair en dégradé.
+- Parcours : de piton en piton jusqu'au rocher du voyageur. Le **pistolet à peinture** est trouvé en chemin.
+- Le **voyageur** (de dos, manteau vert sombre) tient l'éclat **vert**. Candidat GLB animé (manteau/cheveux
+  au vent) ; sinon des oiseaux.
+- Chute dans la brume → retour au dernier rocher sûr.
+
+## Tableau 2 — *La Nuit étoilée* (Vincent van Gogh, 1889) → jaune/bleu
+
+- Décor : village la nuit, église au clocher pointu, collines bleues, grand **cyprès** sombre au premier plan.
+- **Ciel tourbillonnant animé** : dôme avec la texture du tableau + shader qui fait tourner les spirales ;
+  étoiles et lune émissives avec bloom.
+- Gameplay : les **fenêtres du village sont éteintes** ; on les rallume en tirant dessus au pistolet
+  (vraies lumières ponctuelles qui s'allument). Toutes allumées → l'éclat apparaît dans l'église.
+
+## Tableau 3 — *Pandémonium* (John Martin, 1841) → rouge
+
+- Décor : champ de **lave** (émissif animé) devant un immense **palais à colonnade** (colonnes en instances),
+  rochers sombres, torches le long du palais, ciel noir.
+- Effets : particules de **braises** et de **fumée**, **éclairs** (lumière qui flashe).
+- Gameplay : des **démons** gardent l'éclat rouge ; on les abat au pistolet. Un démon qui touche le joueur
+  le repousse (pas de points de vie). Chute dans la lave → retour au dernier point sûr.
+
+## Entrer dans un tableau (effet *Link Click*)
+
+E devant le cadre → l'image du tableau remplit l'écran → téléportation au point de vue du peintre →
+l'image s'estompe et laisse place à la scène 3D → contrôle rendu au joueur. La sortie fait l'effet inverse.
+
+## Pistolet à peinture
+
+- Trouvé dans le tableau 1. Clic gauche : projectile de peinture + éclaboussure de particules à l'impact.
+- Tire la **dernière couleur obtenue**.
+- Usages : fenêtres (Van Gogh), démons (Martin).
+
+## Personnage
+
+Simple, peu de textures, qui ressemble à de la peinture. Caméra à la 3ᵉ personne derrière l'épaule
+(reprise du cours), qui se rapproche quand un mur est derrière le joueur.
+
+## HUD
+
+- 3 pastilles de couleur dans un coin (vides, puis remplies).
+- Messages contextuels : « [E] Monter », « [E] Descendre », « [E] Entrer dans le tableau », « [E] Ramasser ».
+
+## Correspondance avec le barème
+
+| Critère | Où |
+|---|---|
+| Perso + caméra | `player.ts` |
+| Levier → porte | bout du couloir |
+| Rail complexe | serpente entre les colonnes, monte, descente aux enfers, remontée/looping |
+| Wagon designé | chariot fait en code, inspiré Gringotts, blanc limbes qui se colore |
+| ≥ 2 lumières | couloir (arcades, lumière du fond) + lumières de chaque tableau |
+| GLB animé | après la v1 : oiseaux/papillons du couloir, puis voyageur (T1), démons (T3) |
+| Interaction ≠ levier | ramassage des couleurs, tir au pistolet, entrée dans les tableaux |
+| ≥ 20 décos, 4 modèles | colonnes, arches, bancs, cadres (+ rochers, maisons, colonnes du palais…) |
+| Élément au loin | la lumière au fond du couloir |
+| Particules | brume du couloir, mer de nuages, braises, éclaboussures |
