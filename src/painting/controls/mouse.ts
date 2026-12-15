@@ -8,8 +8,13 @@ export const hooksMouseClick:Map<string, () => void> = new Map();
 
 // Chargement du canvas
 const canvas = scene.getEngine().getRenderingCanvas()!;
+// Capture de la souris. Le navigateur peut la refuser (clic juste après Échap, page sans focus…) :
+// sans conséquence, le prochain clic réessaiera ; on évite seulement l'erreur non gérée dans la console
+export function lockPointer():void {
+    Promise.resolve(canvas.requestPointerLock()).catch(() => {});
+}
 // Interruption : un clic est détecté
-canvas.addEventListener("click", () => canvas.requestPointerLock());
+canvas.addEventListener("click", lockPointer);
 
 // Interruptions de la souris
 scene.onPointerObservable.add((pointerInfo) => {

@@ -26,7 +26,7 @@ farLightRoot.position.set(0, HEIGHT, DISTANCE);
 // Disque lumineux : ignore le brouillard pour percer la brume, le bloom fait le halo
 const glowMaterial = new StandardMaterial("farLight.material", scene);
 glowMaterial.disableLighting = true;
-glowMaterial.emissiveColor   = COLOR;
+glowMaterial.emissiveColor   = COLOR.clone(); // Copie : elle respire à chaque frame (sans toucher à la config)
 glowMaterial.diffuseColor    = Color3.Black();
 glowMaterial.fogEnabled      = false;
 const glow = MeshBuilder.CreateSphere("farLight.glow", { diameter:DIAMETER }, scene);

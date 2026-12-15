@@ -10,7 +10,7 @@ import { createRandom, createZoneMaterial } from "./zone.ts";
 
 /*
     Démons du Pandémonium : ils gardent l'éclat rouge sous la colonnade du palais.
-    Corps sombre, cornes, yeux de braise, ailes de chauve-souris qui battent. Ils flottent autour de leur garde ;
+    Corps sombre, cornes, yeux de braise, ailes de chauve-souris qui battent. Ils flottent devant la colonnade ;
     quand le joueur monte sur la terrasse, ils foncent sur lui et le repoussent au contact (pas de points de vie),
     puis se replient un instant. Trois tirs de peinture abattent un démon : il se recroqueville et tombe en braises.
     Le root est rattaché à la zone de Martin (paintings/martin.ts) : positions locales à la zone.
@@ -32,7 +32,7 @@ type Demon = {
 /* VARIABLES */
 // Configurations
 const {
-    COUNT, HITS, HOME_CENTER, HOME_RADIUS, BOB, BOB_SPEED, AGGRO, SPEED, TOUCH, PUSH, PUSH_UP, COOLDOWN, HIT_PULSE,
+    COUNT, HITS, HOME_CENTER, HOME_RADIUS, BOB, BOB_SPEED, AGGRO_CENTER, AGGRO, SPEED, TOUCH, PUSH, PUSH_UP, COOLDOWN, HIT_PULSE,
     DEATH_TIME, SIZE, FLAP_SPEED, FLAP_ANGLE, BODY_COLOR, BODY_GLOW, WING_COLOR, HORN_COLOR, EYE_GLOW, BURST, BURST_COLOR
 } = ZONES.MARTIN.DEMON;
 const random = createRandom(ZONES.MARTIN.SEED + 1);
@@ -98,7 +98,7 @@ for( let i = 0; i < COUNT; i++ ) {
     });
     // Garde : cercle autour du centre, à des hauteurs variées
     const angle = i / COUNT * Math.PI * 2;
-    const home = HOME_CENTER.add(new Vector3(Math.sin(angle) * HOME_RADIUS * .6, (random() - .5) * 1.2, Math.cos(angle) * HOME_RADIUS * .4));
+    const home = HOME_CENTER.add(new Vector3(Math.sin(angle) * HOME_RADIUS * .6, (random() - .5) * 1.2, Math.cos(angle) * HOME_RADIUS * .15));
     root.position.copyFrom(home);
     demons.push({ root, parts, wings, home, phase:random() * Math.PI * 2, hits:0, cooldown:0, pulse:0, dying:-1 });
 }
@@ -133,7 +133,7 @@ hooksRenderLoop.set('demons.fly', (dt:number) => {
     time += dt;
     // Joueur dans le repère de la zone ; poitrine un peu au-dessus des pieds
     const player = getPlayerPosition().subtract(demonsRoot.getAbsolutePosition()).addInPlaceFromFloats(0, 1, 0);
-    const playerInGuard = Vector3.Distance(player, HOME_CENTER) < AGGRO;
+    const playerInGuard = Vector3.Distance(player, AGGRO_CENTER) < AGGRO;
     for( const demon of demons ) {
         const { root } = demon;
         // Mort : il se recroqueville et tombe, puis disparaît

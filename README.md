@@ -24,4 +24,44 @@ npm run preview  # sert le build de production
 ## Contrôles
 
 ZQSD / flèches : se déplacer · souris : caméra (cliquer dans la page pour verrouiller le pointeur) ·
-Espace : sauter · E : interagir · clic gauche : tirer.
+Espace : sauter · E : interagir (monter / descendre du wagon, entrer / sortir d'un tableau, ramasser) ·
+clic gauche : tirer de la peinture, tirer le levier.
+
+## Déroulement d'une partie
+
+1. **Couloir** : monter dans le wagon (E). Il s'arrête devant le premier tableau ; descendre et entrer dans le cadre.
+2. **Friedrich** : sauter de piton en piton au-dessus de la mer de nuages, ramasser le pistolet à peinture,
+   puis l'éclat vert près du voyageur. Sortir par le cadre doré.
+3. **Van Gogh** : tirer sur les maisons de la rue pour rallumer leurs fenêtres ; l'église s'illumine et
+   l'éclat jaune apparaît devant elle.
+4. **Martin** : depuis le chemin de pierres, abattre les démons qui gardent le palais (trois tirs chacun),
+   puis ramasser l'éclat rouge. Tomber dans la lave ramène sur la dernière pierre.
+5. **Fin** : le wagon va jusqu'au bout du couloir. Cliquer sur le levier ouvre la porte ; la franchir.
+
+Chaque couleur ramassée colore le wagon et les rails, et débloque l'arrêt suivant (le mur de brume recule).
+
+## Correspondance avec le barème
+
+| Critère | Où |
+|---|---|
+| Personnage au clavier + caméra | `src/painting/player.ts` (déplacement, strafe, saut, collisions, caméra anti-mur) |
+| Levier cliquable et animé → porte | `lever.ts`, `door.ts`, `game/lever_controls.ts` |
+| Rail : notre `Path3D` + `ExtrudeShape` | `rails.ts` (courbes, montée, descente au puits, looping) |
+| Wagon fluide, monter / descendre | `wagon.ts`, `game/wagon_onRails.ts`, `game/wagon_board.ts` |
+| Systèmes de particules | brume (`particles.ts`, `mist_wall.ts`), nuages, braises, fumée, éclaboussures, mort des démons |
+| ≥ 2 sources de lumière | spots des cadres, lumière du fond, lanterne du wagon, puits, lumières de chaque tableau |
+| GLB importé et animé | baleines et papillons du couloir (`corridor/whales.ts`, `corridor/butterflies.ts`) |
+| Interactions autres que le levier | wagon, entrée / sortie des tableaux, ramassage, tir au pistolet (fenêtres, démons) |
+| ≥ 20 décorations, ≥ 4 modèles | colonnes, arches, nervures, bancs, panneaux, cadres (+ rochers, sapins, maisons, colonnes du palais) |
+| Élément au loin qui attire l'œil | la lumière au fond du couloir (`corridor/far_light.ts`) |
+
+## Réglages
+
+Toutes les constantes sont dans `src/painting/config.ts`. L'objet `DEBUG` permet notamment de débloquer
+tous les arrêts, de passer l'écran titre ou d'afficher l'inspecteur Babylon ; `ATMOSPHERE.DOF_ENABLED` active
+la profondeur de champ (coûteuse).
+
+## Crédits
+
+- Tableaux : domaine public, voir [`public/paintings/CREDITS.md`](public/paintings/CREDITS.md).
+- Modèles 3D importés : CC-BY 4.0, voir [`public/models/CREDITS.md`](public/models/CREDITS.md).

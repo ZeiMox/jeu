@@ -1,5 +1,6 @@
 import { scene } from "../base.ts";
 import { DEBUG } from "../config.ts";
+import { lockPointer } from "../controls/mouse.ts";
 import { setPlayerControls } from "../player.ts";
 import { setHudVisible } from "../hud.ts";
 import { setTitleReady, showTitleScreen } from "../screens.ts";
@@ -16,7 +17,7 @@ function startGame():void {
     setPlayerControls(true);
     setInteractionsEnabled(true);
     setHudVisible(true);
-    scene.getEngine().getRenderingCanvas()?.requestPointerLock();
+    lockPointer();
 }
 // Écran titre (sauf en debug)
 if( DEBUG.SKIP_TITLE ) startGame();

@@ -384,7 +384,7 @@ export const ZONES = {
         STREET_ROWS   : [-6, 6],   // x de chaque rangée (signe = côté de la rue)
         BACK_ROWS     : [-12, 12],
         HOUSE_Z_MIN   : 1,
-        HOUSE_Z_MAX   : 21,
+        HOUSE_Z_MAX   : 16,   // La rue s'arrête avant l'église (fenêtres visibles depuis la rue)
         HOUSE_SPACING : 5,    // Entre deux maisons d'une rangée
         HOUSE_JITTER  : 1,    // Décalage aléatoire maximal (village irrégulier)
         HOUSE_GAP_RATE: .2,   // Part des emplacements laissés vides (rangées du fond seulement)
@@ -417,7 +417,7 @@ export const ZONES = {
         TOWER_SIZE     : new Vector3(2.2, 8, 2.2), // Tour du clocher, devant la nef
         SHARD_POSITION : new Vector3(0, 1.3, 17.5),  // Éclat jaune, devant la porte de l'église
         // Cyprès sombre au premier plan : un bouquet de flammes torsadées
-        CYPRESS_POSITION: new Vector3(-2.5, 0, 1),
+        CYPRESS_POSITION: new Vector3(-3.5, 0, -4.5), // En avant des maisons : il ne cache aucune fenêtre
         CYPRESS_HEIGHT  : 11,
         CYPRESS_RADIUS  : 1.3,
         CYPRESS_FLAMES  : 5,    // Nombre de flammes
@@ -582,11 +582,12 @@ export const ZONES = {
         DEMON: {
             COUNT      : 4,
             HITS       : 3,
-            HOME_CENTER: new Vector3(0, 3, 27),
-            HOME_RADIUS: 6,
+            HOME_CENTER: new Vector3(0, 3.2, 18.5),  // Devant la colonnade : on peut les viser depuis le chemin
+            HOME_RADIUS: 7,
             BOB        : .6,
             BOB_SPEED  : 1.3,
-            AGGRO      : 9,     // Distance du joueur au centre de leur garde pour qu'ils attaquent
+            AGGRO_CENTER: new Vector3(0, 1, 27),  // Centre de la terrasse
+            AGGRO      : 8.5,   // Ils attaquent quand le joueur est à moins de cette distance de AGGRO_CENTER (sur la terrasse)
             SPEED      : 3.2,
             TOUCH      : 1.2,   // Distance de contact
             PUSH       : 6,     // Poussée horizontale donnée au joueur
