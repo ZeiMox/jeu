@@ -31,6 +31,7 @@ let jumpHeld      = false; // Touche de saut maintenue : il faut la relâcher po
 let camDistance   = CAM_DISTANCE;
 export let playerOnBoard = false; // Dans le wagon : pas de physique, le joueur suit le wagon
 let controlsEnabled = true;       // Faux pendant une transition : clavier et souris ignorés
+let fallLimitY = FALL_LIMIT_Y;    // Sous cette hauteur, retour au point sûr (propre à chaque zone)
 // Intention de déplacement lue au clavier : x = strafe (droite +), z = avance (avant +)
 const input = Vector3.Zero();
 // Dernière position où le joueur avait les pieds au sol
@@ -161,7 +162,7 @@ function updatePlayer(rawDt:number):void {
     }
 
     // Chute dans le vide : retour au dernier point sûr, pas de game over
-    if( playerRoot.position.y < FALL_LIMIT_Y ) teleportPlayer(lastSafePosition);
+    if( playerRoot.position.y < fallLimitY ) teleportPlayer(lastSafePosition);
 }
 
 /* CAMÉRA ANTI-MUR */
@@ -214,6 +215,13 @@ export function placePlayer(position:Vector3, yaw:number):void {
 // Active / bloque le clavier et la souris
 export function setPlayerControls(enabled:boolean):void {
     controlsEnabled = enabled;
+}
+export function arePlayerControlsEnabled():boolean {
+    return controlsEnabled;
+}
+// Hauteur de chute de la zone (mer de nuages, lave…) ; sans valeur : celle du couloir
+export function setPlayerFallLimit(y:number = FALL_LIMIT_Y):void {
+    fallLimitY = y;
 }
 // Position du joueur dans le monde (même quand il est dans le wagon)
 export function getPlayerPosition():Vector3 {

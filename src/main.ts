@@ -42,5 +42,9 @@ import "./painting/game/wagon_onRails.ts";
 import "./painting/game/interactions.ts";
 import "./painting/game/wagon_board.ts";
 // Tableaux
-import "./painting/paintings/test_zone.ts";
+import "./painting/weapon.ts";
+import "./painting/game/color_progress.ts";
+import "./painting/paintings/friedrich.ts";
+import "./painting/paintings/vangogh.ts";
+import "./painting/paintings/martin.ts";
 import "./painting/game/painting_enter.ts";

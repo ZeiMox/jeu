@@ -10,7 +10,7 @@ export const DEBUG = {
     AXES            : true,  // Repère X/Y/Z à l'origine
     INSPECTOR       : false, // Inspector Babylon intégré à la page (lourd, capte les clics)
     AXES_SIZE       : 1,     // Longueur des axes du repère
-    UNLOCK_ALL_STOPS: true,  // Tous les arrêts du wagon débloqués (en attendant les couleurs, étape 6)
+    UNLOCK_ALL_STOPS: false, // Tous les arrêts du wagon débloqués dès le départ (pour tester)
 };
 
 /* CONTRÔLES */
@@ -176,7 +176,6 @@ export const FRAMES = {
 // E devant un cadre (en le regardant) → l'image grandit jusqu'à remplir l'écran → téléportation
 // dans la zone → l'image s'estompe. La sortie, par le portail de la zone, fait l'inverse.
 export const PAINTING_ENTER = {
-    DEFAULT_ZONE : "test", // Zone utilisée par un tableau qui n'a pas encore la sienne
     DISTANCE     : 4,      // Distance maximale entre le joueur et le mur du cadre (ou le portail)
     HEIGHT_DIFF  : 1.5,    // Différence de hauteur maximale avec le sol du cadre
     FACING_DOT   : .5,     // Il faut regarder le cadre : cos de l'angle maximal (60°)
@@ -210,37 +209,294 @@ export const ZONES = {
         BACK_COLOR  : Color3.FromHexString("#e8e4da"),
         GLOW_COLOR  : new Color3(2, 2.05, 2), // Blanc limbes, au-dessus du seuil du bloom
     },
-    // Zone vide de test (remplacée tableau par tableau à l'étape 6)
-    TEST: {
-        NAME     : "test",
+    MAX_LIGHTS: 6, // Lumières par matériau dans une zone (ambiante, soleil, torches, éclat…)
+
+    // Tableau 1 — Le Voyageur contemplant une mer de nuages : pitons rocheux au-dessus des nuages
+    FRIEDRICH: {
+        NAME     : "friedrich",
         OFFSET   : new Vector3(1000, 0, 0),
         SPAWN    : new Vector3(0, 0, -3),
         SPAWN_YAW: 0,
         EXIT     : new Vector3(0, 0, -9),
         EXIT_YAW : Math.PI,
+        FALL_LIMIT_Y: -8,  // Chute dans la mer de nuages → retour au dernier rocher
         ATMOSPHERE: {
-            FOG_COLOR        : Color3.FromHexString("#d9d4ee"),
-            FOG_DENSITY      : .02,
-            AMBIENT_SKY      : Color3.FromHexString("#fff4e6"),
-            AMBIENT_GROUND   : Color3.FromHexString("#8a86a8"),
-            AMBIENT_INTENSITY: .7,
+            FOG_COLOR        : Color3.FromHexString("#c9d6df"),
+            FOG_DENSITY      : .012,
+            AMBIENT_SKY      : Color3.FromHexString("#f4f1ea"),
+            AMBIENT_GROUND   : Color3.FromHexString("#7d8a90"),
+            AMBIENT_INTENSITY: .8,
         },
-        SUN_DIRECTION : new Vector3(-.4, -1, .6),
-        SUN_COLOR     : Color3.FromHexString("#fff0d8"),
-        SUN_INTENSITY : .8,
-        // Décor : une île flottante et quelques rochers
-        PLATFORM_RADIUS: 14,
-        PLATFORM_DEPTH : 2,
-        PLATFORM_COLOR : Color3.FromHexString("#b9b4cc"),
-        ROCK_COUNT     : 9,
-        ROCK_SIZE_MIN  : .8,
-        ROCK_SIZE_MAX  : 2.2,
-        ROCK_RING_MIN  : 5,   // Distance au centre
-        ROCK_RING_MAX  : 12,
-        ROCK_COLOR     : Color3.FromHexString("#8f89a8"),
-        ROCK_SEED      : 7,
-        ROCK_CLEARANCE : 3,   // Espace libre autour du point d'arrivée et du portail
+        SUN_DIRECTION: new Vector3(-.3, -1, .5),
+        SUN_COLOR    : Color3.FromHexString("#fff0d8"),
+        SUN_INTENSITY: .7,
+        // Pitons : centre (x, z), hauteur du dessus, rayon. Le premier porte l'arrivée, le dernier le voyageur.
+        PEAKS: [
+            { X: 0,    Z: -5,   TOP: 0,   RADIUS: 6   },
+            { X: 0,    Z: 4,    TOP: .6,  RADIUS: 2   },
+            { X: 3,    Z: 8.5,  TOP: 1.2, RADIUS: 1.8 },
+            { X: 2,    Z: 13.5, TOP: 1.6, RADIUS: 2.2 },
+            { X: -2,   Z: 17.5, TOP: 1,   RADIUS: 1.6 },
+            { X: -1.5, Z: 22,   TOP: 1.9, RADIUS: 1.8 },
+            { X: 1,    Z: 27.5, TOP: 2.4, RADIUS: 3.5 },
+        ],
+        PEAK_BOTTOM : -30,  // Les pitons plongent dans les nuages
+        PEAK_SIDES  : 7,    // Pitons taillés, low-poly
+        ROCK_COLOR  : Color3.FromHexString("#5d5a52"),
+        WEAPON_PEAK : 3,    // Le pistolet est posé sur ce piton
+        TRAVELER_PEAK: 6,   // Le voyageur se tient sur ce piton, de dos
+        TRAVELER_OFFSET: new Vector3(0, 0, 1.2),  // Par rapport au centre du piton
+        TRAVELER_COAT  : Color3.FromHexString("#2f4a2a"),
+        TRAVELER_SKIN  : Color3.FromHexString("#d9b48f"),
+        TRAVELER_HAIR  : Color3.FromHexString("#6b4a2b"),
+        COAT_TOP       : .5,   // Manteau : cône tronqué
+        COAT_BOTTOM    : .9,
+        COAT_HEIGHT    : 1.6,
+        HEAD_SIZE      : .42,
+        SHARD_OFFSET   : new Vector3(0, 1.3, -.6),  // Éclat vert, devant le voyageur (par rapport au piton)
+        // Mer de nuages : grand plan clair + bouffées lentes
+        CLOUDS_Y      : -6,
+        CLOUDS_SIZE   : 400,
+        CLOUDS_COLOR  : Color3.FromHexString("#eef2f4"),
+        CLOUDS_GLOW   : Color3.FromHexString("#8c969c"),
+        PUFF_CAPACITY : 300,
+        PUFF_RATE     : 40,
+        PUFF_AREA     : 60,   // Demi-côté de la zone d'émission
+        PUFF_COLOR    : new Color4(1, 1, 1, .5),
+        PUFF_SIZE_MIN : 6,
+        PUFF_SIZE_MAX : 14,
+        PUFF_LIFE_MIN : 8,
+        PUFF_LIFE_MAX : 14,
+        PUFF_DRIFT    : new Vector3(.6, .05, .2),
+        PUFF_PREWARM_CYCLES: 80,
+        PUFF_PREWARM_STEP  : 10,
+        // Montagnes au loin
+        MOUNTAIN_COUNT : 9,
+        MOUNTAIN_RING  : 70,  // Distance au centre
+        MOUNTAIN_SPREAD: 25,
+        MOUNTAIN_HEIGHT_MIN: 15,
+        MOUNTAIN_HEIGHT_MAX: 35,
+        MOUNTAIN_COLOR : Color3.FromHexString("#8a9aa6"),
+        SEED           : 11,
     },
+
+    // Tableau 2 — La Nuit étoilée : village bleu la nuit, église, cyprès, étoiles
+    VANGOGH: {
+        NAME     : "vangogh",
+        OFFSET   : new Vector3(2000, 0, 0),
+        SPAWN    : new Vector3(0, 0, -3),
+        SPAWN_YAW: 0,
+        EXIT     : new Vector3(0, 0, -9),
+        EXIT_YAW : Math.PI,
+        FALL_LIMIT_Y: -10,
+        ATMOSPHERE: {
+            FOG_COLOR        : Color3.FromHexString("#14204a"),
+            FOG_DENSITY      : .018,
+            AMBIENT_SKY      : Color3.FromHexString("#7d92d6"),
+            AMBIENT_GROUND   : Color3.FromHexString("#1a2140"),
+            AMBIENT_INTENSITY: .6,
+        },
+        SUN_DIRECTION: new Vector3(.5, -1, .3),   // Clair de lune
+        SUN_COLOR    : Color3.FromHexString("#cfd8ff"),
+        SUN_INTENSITY: .45,
+        // Sol et collines
+        GROUND_RADIUS : 35,
+        GROUND_COLOR  : Color3.FromHexString("#24345a"),
+        HILL_COUNT    : 7,
+        HILL_RING     : 32,
+        HILL_SIZE_MIN : 18,
+        HILL_SIZE_MAX : 30,
+        HILL_COLOR    : Color3.FromHexString("#2c4a8c"),
+        // Maisons du village : rangées de part et d'autre de la rue qui mène à l'église, fenêtres jaunes
+        HOUSE_ROWS    : [-6, 6, -12, 12], // x de chaque rangée (signe = côté de la rue)
+        HOUSE_Z_MIN   : 1,
+        HOUSE_Z_MAX   : 21,
+        HOUSE_SPACING : 5,    // Entre deux maisons d'une rangée
+        HOUSE_JITTER  : 1,    // Décalage aléatoire maximal (village irrégulier)
+        HOUSE_GAP_RATE: .2,   // Part des emplacements laissés vides
+        HOUSE_WIDTH   : 3,
+        HOUSE_HEIGHT  : 2.6,
+        HOUSE_DEPTH   : 3.5,
+        WALL_COLOR    : Color3.FromHexString("#5b6fa8"),
+        ROOF_COLOR    : Color3.FromHexString("#1c2a5e"),
+        WINDOW_GLOW   : new Color3(1.8, 1.4, .4),
+        WINDOW_SIZE   : .6,
+        ROOF_HEIGHT   : 1.6,
+        ROOF_OVERHANG : 1.15, // Le toit déborde des murs
+        // Église au clocher pointu, au bout de la rue
+        CHURCH_POSITION: new Vector3(0, 0, 24),
+        CHURCH_SIZE    : new Vector3(5, 5, 9),
+        SPIRE_HEIGHT   : 9,
+        TOWER_SIZE     : new Vector3(2.2, 8, 2.2), // Tour du clocher, devant la nef
+        SHARD_POSITION : new Vector3(0, 1.3, 17.5),  // Éclat jaune, devant la porte de l'église
+        // Cyprès sombre au premier plan
+        CYPRESS_POSITION: new Vector3(-2.5, 0, 1),
+        CYPRESS_HEIGHT  : 11,
+        CYPRESS_RADIUS  : 1.3,
+        CYPRESS_COLOR   : Color3.FromHexString("#14301f"),
+        // Ciel : étoiles et lune lumineuses
+        STAR_COUNT  : 40,
+        STAR_RADIUS : 70,   // Distance au centre
+        STAR_Y_MIN  : 25,
+        STAR_Y_MAX  : 55,
+        STAR_SIZE   : 1.6,
+        STAR_GLOW   : new Color3(2.4, 2.2, 1.1),
+        MOON_POSITION: new Vector3(-45, 45, 55),
+        MOON_SIZE    : 9,
+        MOON_GLOW    : new Color3(2.6, 2.2, .9),
+        SEED         : 23,
+    },
+
+    // Tableau 3 — Pandémonium : champ de lave devant un palais à colonnade
+    MARTIN: {
+        NAME     : "martin",
+        OFFSET   : new Vector3(3000, 0, 0),
+        SPAWN    : new Vector3(0, 0, -3),
+        SPAWN_YAW: 0,
+        EXIT     : new Vector3(0, 0, -8.5),
+        EXIT_YAW : Math.PI,
+        FALL_LIMIT_Y: -.5,  // Les pieds dans la lave → retour à la dernière pierre
+        ATMOSPHERE: {
+            FOG_COLOR        : Color3.FromHexString("#2a0a06"),
+            FOG_DENSITY      : .022,
+            AMBIENT_SKY      : Color3.FromHexString("#ff7a50"),
+            AMBIENT_GROUND   : Color3.FromHexString("#300806"),
+            AMBIENT_INTENSITY: .45,
+        },
+        SUN_DIRECTION: new Vector3(0, -1, .4),
+        SUN_COLOR    : Color3.FromHexString("#ff9060"),
+        SUN_INTENSITY: .35,
+        // Lave : plan lumineux qui pulse, sous le niveau des pierres
+        LAVA_Y       : -.8,
+        LAVA_SIZE    : 300,
+        LAVA_COLOR   : Color3.FromHexString("#5a1404"),
+        LAVA_GLOW    : new Color3(1.25, .28, .03),
+        LAVA_PULSE   : .25,   // Amplitude de la pulsation
+        LAVA_PULSE_SPEED: 1.3,
+        // Chemin : plateforme d'arrivée puis pierres jusqu'à la terrasse du palais (x, z, rayon)
+        STONES: [
+            { X: 0,   Z: -4,   RADIUS: 5   },
+            { X: 1.5, Z: 3.5,  RADIUS: 1.5 },
+            { X: -1,  Z: 7.5,  RADIUS: 1.5 },
+            { X: 1,   Z: 11.5, RADIUS: 1.5 },
+            { X: -.5, Z: 15.5, RADIUS: 1.5 },
+        ],
+        STONE_DEPTH : 3,
+        STONE_SIDES : 8,
+        ROCK_COLOR  : Color3.FromHexString("#2a1a16"),
+        // Palais : terrasse, colonnade, entablement, mur du fond, toit
+        TERRACE_Z_MIN : 19,
+        TERRACE_Z_MAX : 37,
+        TERRACE_WIDTH : 30,
+        TERRACE_DEPTH : 3,
+        COLUMN_Z      : 22,
+        COLUMN_COUNT  : 8,    // Nombre pair : une travée libre au centre, face au chemin
+        COLUMN_SPACING: 3,
+        COLUMN_RADIUS : .6,
+        COLUMN_HEIGHT : 9,
+        ENTABLATURE_HEIGHT: 1.2,
+        BACK_WALL_Z   : 34,
+        PALACE_COLOR  : Color3.FromHexString("#6e4a3a"),
+        PALACE_GLOW   : Color3.FromHexString("#2a0c04"),
+        SHARD_POSITION: new Vector3(0, 1.3, 28),  // Éclat rouge, sous la colonnade
+        // Torches devant le palais (vraies lumières qui vacillent)
+        TORCH_POSITIONS: [new Vector3(-4.5, 0, 20.5), new Vector3(4.5, 0, 20.5)],
+        TORCH_HEIGHT   : 2.4,
+        TORCH_POST_SIZE: .2,
+        TORCH_FLAME_SIZE: .45,
+        TORCH_GLOW     : new Color3(2.4, 1, .25),
+        TORCH_LIGHT_COLOR: Color3.FromHexString("#ff8a3a"),
+        TORCH_INTENSITY: 1.6,
+        TORCH_RANGE    : 14,
+        TORCH_FLICKER  : .35,
+        TORCH_FLICKER_SPEED: 11,
+        // Rochers dans la lave
+        ROCK_COUNT    : 16,
+        ROCK_RING_MIN : 9,
+        ROCK_RING_MAX : 40,
+        ROCK_SIZE_MIN : 1,
+        ROCK_SIZE_MAX : 4,
+        ROCK_CLEARANCE: 4,   // Loin du chemin
+        // Braises qui montent de la lave
+        EMBER_CAPACITY: 400,
+        EMBER_RATE    : 60,
+        EMBER_AREA    : 30,
+        EMBER_COLOR   : new Color4(1, .55, .15, 1),
+        EMBER_SIZE_MIN: .08,
+        EMBER_SIZE_MAX: .25,
+        EMBER_LIFE_MIN: 3,
+        EMBER_LIFE_MAX: 6,
+        EMBER_SPEED   : new Vector3(.3, 1.2, .3),
+        SEED          : 31,
+    },
+};
+
+/* ÉCLATS DE COULEUR */
+// Ramassés avec E : un octaèdre lumineux qui flotte et tourne, avec une petite lumière
+export const SHARD = {
+    SIZE           : .45,
+    BOB            : .15,  // Amplitude du flottement
+    BOB_SPEED      : 2,
+    SPIN_SPEED     : 1.2,
+    GLOW           : 1.8,  // La couleur est multipliée : elle passe le seuil du bloom
+    LIGHT_INTENSITY: 1.2,
+    LIGHT_RANGE    : 8,
+    DISTANCE       : 3,    // Distance horizontale maximale pour ramasser
+    HEIGHT_DIFF    : 2.5,
+    PRIORITY       : 1,
+};
+
+/* PROGRESSION DES COULEURS */
+// Chaque tableau rend une couleur : PAINT = couleur du pistolet ; TARGETS = matériaux du wagon
+// et des rails qui se colorent (noms donnés dans game/color_progress.ts)
+export const COLORS = {
+    LIST: [
+        { NAME: "friedrich", PAINT: Color3.FromHexString("#4f9a3c"),
+          TARGETS: [{ MATERIAL: "wagon.wood",    COLOR: Color3.FromHexString("#5c9a46") }] },
+        { NAME: "vangogh",   PAINT: Color3.FromHexString("#f2c230"),
+          TARGETS: [{ MATERIAL: "wagon.metal",   COLOR: Color3.FromHexString("#f2c230") },
+                    { MATERIAL: "rails.sleeper", COLOR: Color3.FromHexString("#2f5bb0") }] },
+        { NAME: "martin",    PAINT: Color3.FromHexString("#d0281c"),
+          TARGETS: [{ MATERIAL: "rails.rail",    COLOR: Color3.FromHexString("#c8281e") }] },
+    ],
+    LERP_TIME: 3, // Durée de la coloration, une fois revenu dans le couloir
+};
+
+/* PISTOLET À PEINTURE */
+export const WEAPON = {
+    // Forme
+    BODY_SIZE     : new Vector3(.14, .2, .42),
+    BARREL_LENGTH : .3,
+    BARREL_RADIUS : .045,
+    TANK_RADIUS   : .12,
+    GRIP_SIZE     : new Vector3(.1, .22, .12),
+    BODY_COLOR    : Color3.FromHexString("#d8b860"),
+    DEFAULT_PAINT : Color3.FromHexString("#f4f4ee"), // Avant la première couleur : blanc limbes
+    PAINT_GLOW    : .4,    // Lueur de la réserve de peinture
+    HAND_POSITION : new Vector3(.55, 1.15, .3),       // Dans la main du joueur (repère du joueur)
+    // Posé dans le tableau 1 : flotte et tourne
+    FLOAT_HEIGHT  : .9,
+    PICKUP_DISTANCE: 2.5,
+    PICKUP_HEIGHT_DIFF: 2.5,
+    PRIORITY      : 1,
+    // Tir
+    FIRE_DELAY    : .22,   // Secondes entre deux tirs
+    SPEED         : 32,
+    GRAVITY       : 6,
+    AIM_RANGE     : 80,    // Portée de visée depuis la caméra
+    PROJECTILE_SIZE: .18,
+    PROJECTILE_LIFE: 2.5,
+    MAX_PROJECTILES: 12,
+    // Éclaboussure à l'impact
+    SPLASH_COUNT  : 30,
+    SPLASH_CAPACITY: 400,
+    SPLASH_SIZE_MIN: .08,
+    SPLASH_SIZE_MAX: .22,
+    SPLASH_LIFE_MIN: .3,
+    SPLASH_LIFE_MAX: .7,
+    SPLASH_POWER_MIN: 2,
+    SPLASH_POWER_MAX: 5,
+    SPLASH_GRAVITY: new Vector3(0, -9, 0),
 };
 
 /* RAILS */

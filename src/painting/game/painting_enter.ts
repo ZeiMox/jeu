@@ -28,7 +28,7 @@ type Step = { duration:number; update:(t:number) => void };
 /* VARIABLES */
 // Configurations
 const {
-    DEFAULT_ZONE, DISTANCE, HEIGHT_DIFF, FACING_DOT, PRIORITY, EXIT_DISTANCE, PLACE_LIFT,
+    DISTANCE, HEIGHT_DIFF, FACING_DOT, PRIORITY, EXIT_DISTANCE, PLACE_LIFT,
     GROW_TIME, HOLD_TIME, FADE_TIME, SHOW_TIME, SHRINK_TIME, FADE_ZOOM, GROW_APPEAR, SHRINK_DISAPPEAR
 } = PAINTING_ENTER;
 // Transition en cours : étapes restantes et temps passé dans la première
@@ -80,7 +80,7 @@ function setControls(enabled:boolean):void {
 /* TRANSITIONS */
 // Entrer dans le tableau d'un cadre
 function enterPainting(name:string):void {
-    const zone   = zones.get(name) ?? zones.get(DEFAULT_ZONE)!;
+    const zone   = zones.get(name)!; // Chaque tableau a sa zone, du même nom
     const canvas = frameCanvases.get(name)!;
     enteredFrame = name;
     setControls(false);

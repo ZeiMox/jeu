@@ -1,5 +1,7 @@
 import { hooksKeyboard, type Keys } from "../controls/keyboard.ts";
+import { type Vector3 } from "@babylonjs/core";
 import { CONTROLS } from "../config.ts";
+import { getPlayerPosition, playerOnBoard } from "../player.ts";
 
 /*
     Toutes les actions de la touche E (monter, descendre, entrer dans un tableau, en sortir…).
@@ -47,6 +49,15 @@ export function getCurrentInteraction():Interaction | null {
 // Active / désactive toutes les actions
 export function setInteractionsEnabled(enabled:boolean):void {
     interactionsEnabled = enabled;
+}
+
+/* OUTILS */
+// Distance horizontale entre le joueur à pied et un objet, null s'il est trop loin (pour ramasser…)
+export function getNearDistance(point:Vector3, maxDistance:number, maxHeightDiff:number):number | null {
+    if( playerOnBoard ) return null;
+    const player = getPlayerPosition();
+    const distance = Math.hypot(point.x - player.x, point.z - player.z);
+    return distance <= maxDistance && Math.abs(point.y - player.y) <= maxHeightDiff ? distance : null;
 }
 
 /* HOOKS */

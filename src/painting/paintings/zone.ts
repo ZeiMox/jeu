@@ -2,6 +2,7 @@ import { Color3, DirectionalLight, type Mesh, MeshBuilder, StandardMaterial, Tra
 import { scene } from "../base.ts";
 import { type Atmosphere, setZoneAtmosphere } from "../atmosphere.ts";
 import { ZONES } from "../config.ts";
+import { setPlayerFallLimit } from "../player.ts";
 
 /*
     Outil commun aux tableaux : une zone est un morceau de monde placé loin du couloir, sous son propre root.
@@ -23,6 +24,7 @@ export type ZoneSettings = {
     SUN_DIRECTION: Vector3;
     SUN_COLOR    : Color3;
     SUN_INTENSITY: number;
+    FALL_LIMIT_Y : number;
 };
 export type Zone = {
     name      : string;
@@ -31,6 +33,7 @@ export type Zone = {
     spawn     : Vector3;           // Point d'arrivée (monde)
     spawnYaw  : number;
     exit      : TransformNode | null; // Portail de sortie (son -Z local regarde vers la zone)
+    fallLimitY: number | undefined;   // Hauteur de chute (monde) ; undefined : celle du couloir
     onEnter   : (() => void)[];    // Appelés à l'activation de la zone
     onExit    : (() => void)[];    // Appelés à sa désactivation
 };
@@ -38,18 +41,35 @@ export type Zone = {
 /* VARIABLES */
 // Configurations
 const { WIDTH, HEIGHT, CENTER_Y, BORDER, DEPTH, BACK_DEPTH, BORDER_COLOR, BACK_COLOR, GLOW_COLOR } = ZONES.PORTAL;
+const { MAX_LIGHTS } = ZONES;
 // Toutes les zones, par nom
 export const zones:Map<string, Zone> = new Map();
 
+/* OUTILS COMMUNS AUX ZONES */
+// Matériau « peinture » : couleur plate, sans reflets, éventuellement lumineux
+export function createZoneMaterial(name:string, color:Color3, emissive:Color3 = Color3.Black()):StandardMaterial {
+    const material = new StandardMaterial(name, scene);
+    material.diffuseColor          = color;
+    material.emissiveColor         = emissive;
+    material.specularColor         = Color3.Black();
+    material.maxSimultaneousLights = MAX_LIGHTS;
+    return material;
+}
+// Générateur pseudo-aléatoire à graine : le décor est le même à chaque partie
+export function createRandom(seed:number):() => number {
+    let state = seed;
+    return () => {
+        state = (state * 16807) % 2147483647;
+        return (state - 1) / 2147483646;
+    };
+}
+
 /* MATÉRIAUX DU PORTAIL */
 // Moulure dorée
-const borderMaterial = new StandardMaterial("zone.portal.borderMaterial", scene);
-borderMaterial.diffuseColor  = BORDER_COLOR;
+const borderMaterial = createZoneMaterial("zone.portal.borderMaterial", BORDER_COLOR);
 borderMaterial.specularColor = BORDER_COLOR;
 // Panneau qui porte le portail
-const backMaterial = new StandardMaterial("zone.portal.backMaterial", scene);
-backMaterial.diffuseColor  = BACK_COLOR;
-backMaterial.specularColor = Color3.Black();
+const backMaterial = createZoneMaterial("zone.portal.backMaterial", BACK_COLOR);
 // Ouverture : le blanc lumineux des limbes, qui « brûle » avec le bloom
 const glowMaterial = new StandardMaterial("zone.portal.glowMaterial", scene);
 glowMaterial.emissiveColor   = GLOW_COLOR;
@@ -65,6 +85,7 @@ export const limboZone:Zone = {
     spawn     : Vector3.Zero(),
     spawnYaw  : 0,
     exit      : null,
+    fallLimitY: undefined,
     onEnter   : [],
     onExit    : [],
 };
@@ -114,7 +135,7 @@ function createPortal(name:string, parent:TransformNode, position:Vector3, yaw:n
 }
 // Nouvelle zone de tableau : root décalé et désactivé, soleil, portail de sortie
 export function createZone(settings:ZoneSettings):Zone {
-    const { NAME, OFFSET, SPAWN, SPAWN_YAW, EXIT, EXIT_YAW, ATMOSPHERE, SUN_DIRECTION, SUN_COLOR, SUN_INTENSITY } = settings;
+    const { NAME, OFFSET, SPAWN, SPAWN_YAW, EXIT, EXIT_YAW, ATMOSPHERE, SUN_DIRECTION, SUN_COLOR, SUN_INTENSITY, FALL_LIMIT_Y } = settings;
     const root = new TransformNode(`zone.${NAME}.root`, scene);
     root.position.copyFrom(OFFSET);
 
@@ -132,6 +153,7 @@ export function createZone(settings:ZoneSettings):Zone {
         spawn     : OFFSET.add(SPAWN),
         spawnYaw  : SPAWN_YAW,
         exit      : createPortal(NAME, root, EXIT, EXIT_YAW),
+        fallLimitY: OFFSET.y + FALL_LIMIT_Y,
         onEnter   : [],
         onExit    : [],
     };
@@ -149,5 +171,6 @@ export function activateZone(zone:Zone):void {
     activeZone = zone;
     zone.root.setEnabled(true);
     setZoneAtmosphere(zone.atmosphere);
+    setPlayerFallLimit(zone.fallLimitY);
     zone.onEnter.forEach(callback => callback());
 }
