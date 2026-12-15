@@ -29,6 +29,7 @@ let grounded      = false; // Pieds sur un sol
 let jumpRequested = false; // Saut demandé pour la prochaine frame
 let jumpHeld      = false; // Touche de saut maintenue : il faut la relâcher pour ressauter
 let camDistance   = CAM_DISTANCE;
+export let playerOnBoard = false; // Dans le wagon : pas de physique, le joueur suit le wagon
 // Intention de déplacement lue au clavier : x = strafe (droite +), z = avance (avant +)
 const input = Vector3.Zero();
 // Dernière position où le joueur avait les pieds au sol
@@ -120,7 +121,7 @@ function pivotCamera(event:PointerEvent):void {
 function updatePlayer(rawDt:number):void {
     // Pas de temps borné : après un ralentissement, on ne traverse pas les murs
     const dt = Math.min(rawDt, MAX_DT);
-    if( dt <= 0 ) return;
+    if( dt <= 0 || playerOnBoard ) return;
 
     // Horizontal : avance + strafe dans le repère du personnage, diagonale pas plus rapide
     const move = playerRoot.forward.scale(input.z).addInPlace(playerRoot.right.scale(input.x));
@@ -194,4 +195,25 @@ export function teleportPlayer(position:Vector3):void {
     playerRoot.position.copyFrom(position);
     verticalSpeed = 0;
     grounded      = false;
+}
+// Position du joueur dans le monde (même quand il est dans le wagon)
+export function getPlayerPosition():Vector3 {
+    return playerRoot.getAbsolutePosition();
+}
+// Monter : le joueur est rattaché à la place du wagon, face à l'avant, sans physique
+export function boardPlayer(seat:TransformNode):void {
+    playerOnBoard = true;
+    playerRoot.parent = seat;
+    playerRoot.position.setAll(0);
+    playerRoot.rotation.y = 0;
+    verticalSpeed = 0;
+}
+// Descendre : le joueur est détaché et posé à côté du wagon, en gardant la direction de son regard
+export function unboardPlayer(position:Vector3):void {
+    playerRoot.computeWorldMatrix(true);
+    const forward = playerRoot.forward;
+    playerRoot.parent = null;
+    playerRoot.rotation.set(0, Math.atan2(forward.x, forward.z), 0);
+    teleportPlayer(position);
+    playerOnBoard = false;
 }

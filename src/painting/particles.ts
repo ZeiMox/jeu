@@ -2,7 +2,7 @@ import { Color4, DynamicTexture, ParticleSystem, Vector3 } from "@babylonjs/core
 import { scene } from "./base.ts";
 import { PARTICLES } from "./config.ts";
 import { hooksRenderLoop } from "./controls/refresh.ts";
-import { playerRoot } from "./player.ts";
+import { getPlayerPosition } from "./player.ts";
 
 /*
     Systèmes de particules du couloir.
@@ -60,7 +60,7 @@ groundMist.start();
 /* MISE À JOUR */
 // L'émetteur avance avec le joueur (x reste au centre de la nef)
 hooksRenderLoop.set('particles.groundMistFollow', () => {
-    mistEmitter.set(0, 0, playerRoot.position.z);
+    mistEmitter.set(0, 0, getPlayerPosition().z);
 });
 
 /* CONTRÔLES */

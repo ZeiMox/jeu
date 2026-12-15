@@ -15,7 +15,7 @@ import { CORRIDOR, FRAMES } from "../config.ts";
 const {
     Z_START, MODULE_LENGTH, MODULE_COUNT, HALF_WIDTH, NICHE_DEPTH, MAX_LIGHTS, COLORS, COLUMN,
     ARCH_THICKNESS, RIB_THICKNESS, ARC_SEGMENTS, CORNICE_HEIGHT, CORNICE_WIDTH, VAULT_TESSELLATION,
-    PANEL_THICKNESS, BENCH, BACK_LIMIT_Z, BARRIER_HEIGHT
+    PANEL_THICKNESS, BENCH, BACK_LIMIT_Z, BARRIER_HEIGHT, FLOOR_THICKNESS, HOLES, RAILING_HEIGHT, RAILING_THICKNESS
 } = CORRIDOR;
 // Dimensions déduites
 const LENGTH       = MODULE_COUNT * MODULE_LENGTH;                        // Longueur totale
@@ -26,8 +26,8 @@ const VAULT_Y      = CORNICE_Y + CORNICE_HEIGHT;                          // Nai
 const PANEL_X      = HALF_WIDTH + NICHE_DEPTH + PANEL_THICKNESS / 2;     // Axe des panneaux du fond des niches
 const OUTER_X      = HALF_WIDTH + NICHE_DEPTH + PANEL_THICKNESS;         // Bord extérieur du couloir
 const SIDES        = [-1, 1];                                             // Gauche / droite
-// Niches qui portent un tableau : « module:côté »
-const framedNiches = new Set(FRAMES.LIST.map(frame => `${frame.MODULE}:${frame.SIDE}`));
+// Niches du couloir qui portent un tableau : « module:côté » (le tableau du puits n'en fait pas partie)
+const framedNiches = new Set(FRAMES.LIST.filter(frame => frame.FLOOR_Y === 0).map(frame => `${frame.MODULE}:${frame.SIDE}`));
 
 /* ROOT */
 export const corridorRoot = new TransformNode("corridor.root", scene);
@@ -40,6 +40,10 @@ export function getModuleCenterZ(module:number):number {
 // Position X de la face intérieure du fond d'une niche (là où on accroche un tableau)
 export function getNicheWallX(side:number):number {
     return side * (PANEL_X - PANEL_THICKNESS / 2);
+}
+// Le point (x, z) est-il au-dessus d'un trou du sol ?
+export function isOverHole(x:number, z:number):boolean {
+    return HOLES.some(hole => x >= hole.X_MIN && x <= hole.X_MAX && z >= hole.Z_MIN && z <= hole.Z_MAX);
 }
 // Matériau « peinture » : couleur plate, peu de reflets
 function createMaterial(name:string, color:Color3, emissive:Color3 = Color3.Black()):StandardMaterial {
@@ -99,12 +103,53 @@ glowMaterial.disableLighting = true;
 stoneMaterial.backFaceCulling = false;
 
 /* SOL */
-// Un seul grand sol qui couvre la nef et les niches
-const floor = MeshBuilder.CreateGround("corridor.floor", { width:OUTER_X * 2, height:LENGTH }, scene);
-floor.position.z      = CENTER_Z;
-floor.material        = floorMaterial;
-floor.parent          = corridorRoot;
-floor.checkCollisions = true;
+// Dalle épaisse (dessus en y = 0) entre deux X et deux Z ; visible aussi depuis le puits en dessous
+function createFloorPiece(name:string, xMin:number, xMax:number, zMin:number, zMax:number):void {
+    const piece = MeshBuilder.CreateBox(`corridor.floor.${name}`, { width:xMax - xMin, height:FLOOR_THICKNESS, depth:zMax - zMin }, scene);
+    piece.position.set((xMin + xMax) / 2, -FLOOR_THICKNESS / 2, (zMin + zMax) / 2);
+    piece.material        = floorMaterial;
+    piece.parent          = corridorRoot;
+    piece.checkCollisions = true;
+}
+// Sol complet entre les trous, et deux bandes de part et d'autre de chaque trou
+const sortedHoles = [...HOLES].sort((a, b) => a.Z_MIN - b.Z_MIN);
+let floorCursorZ  = Z_START;
+for( const hole of sortedHoles ) {
+    createFloorPiece(`before.${hole.NAME}`, -OUTER_X, OUTER_X, floorCursorZ, hole.Z_MIN);
+    createFloorPiece(`${hole.NAME}.left`, -OUTER_X, hole.X_MIN, hole.Z_MIN, hole.Z_MAX);
+    createFloorPiece(`${hole.NAME}.right`, hole.X_MAX, OUTER_X, hole.Z_MIN, hole.Z_MAX);
+    floorCursorZ = hole.Z_MAX;
+}
+createFloorPiece("end", -OUTER_X, OUTER_X, floorCursorZ, Z_START + LENGTH);
+
+/* BORDS DES TROUS */
+// Sur chaque bord : une barrière invisible haute (on ne tombe jamais dans le puits à pied)
+// et une balustrade basse, sauf sur le bord par lequel passe le rail
+for( const hole of HOLES ) {
+    const width = hole.X_MAX - hole.X_MIN;
+    const depth = hole.Z_MAX - hole.Z_MIN;
+    const half  = RAILING_THICKNESS / 2;
+    const edges = [
+        { name:"near",  open:hole.OPEN_EDGE === "near", x:(hole.X_MIN + hole.X_MAX) / 2, z:hole.Z_MIN - half, width:width + RAILING_THICKNESS * 2, depth:RAILING_THICKNESS },
+        { name:"far",   open:hole.OPEN_EDGE === "far",  x:(hole.X_MIN + hole.X_MAX) / 2, z:hole.Z_MAX + half, width:width + RAILING_THICKNESS * 2, depth:RAILING_THICKNESS },
+        { name:"left",  open:false, x:hole.X_MIN - half, z:(hole.Z_MIN + hole.Z_MAX) / 2, width:RAILING_THICKNESS, depth },
+        { name:"right", open:false, x:hole.X_MAX + half, z:(hole.Z_MIN + hole.Z_MAX) / 2, width:RAILING_THICKNESS, depth },
+    ];
+    for( const edge of edges ) {
+        // Barrière invisible
+        const barrier = MeshBuilder.CreateBox(`corridor.holeBarrier.${hole.NAME}.${edge.name}`, { width:edge.width, height:BARRIER_HEIGHT, depth:edge.depth }, scene);
+        barrier.position.set(edge.x, BARRIER_HEIGHT / 2, edge.z);
+        barrier.isVisible       = false;
+        barrier.parent          = corridorRoot;
+        barrier.checkCollisions = true;
+        // Balustrade visible
+        if( edge.open ) continue;
+        const railing = MeshBuilder.CreateBox(`corridor.holeRailing.${hole.NAME}.${edge.name}`, { width:edge.width, height:RAILING_HEIGHT, depth:edge.depth }, scene);
+        railing.position.set(edge.x, RAILING_HEIGHT / 2, edge.z);
+        railing.material = stoneMaterial;
+        railing.parent   = corridorRoot;
+    }
+}
 
 /* MODÈLES */
 // Colonne : socle, fût, chapiteau, fusionnés en une seule mesh

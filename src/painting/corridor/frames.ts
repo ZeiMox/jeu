@@ -44,10 +44,10 @@ function createCanvasMaterial(name:string, colors:string[]):StandardMaterial {
 }
 
 /* GÉNÉRATION DES CADRES */
-for( const { NAME, MODULE, SIDE, WIDTH, HEIGHT, PLACEHOLDER } of LIST ) {
-    // Root collé au fond de la niche ; son -Z local regarde vers la nef
+for( const { NAME, MODULE, SIDE, FLOOR_Y, WIDTH, HEIGHT, PLACEHOLDER } of LIST ) {
+    // Root collé au fond de la niche (ou au mur du puits) ; son -Z local regarde vers la nef
     const root = new TransformNode(`frames.${NAME}.root`, scene);
-    root.position.set(getNicheWallX(SIDE), CENTER_Y, getModuleCenterZ(MODULE));
+    root.position.set(getNicheWallX(SIDE), FLOOR_Y + CENTER_Y, getModuleCenterZ(MODULE));
     root.rotation.y = SIDE * Math.PI / 2;
     frameRoots.set(NAME, root);
 
@@ -86,5 +86,5 @@ for( const { NAME, MODULE, SIDE, WIDTH, HEIGHT, PLACEHOLDER } of LIST ) {
 export function getFrameFrontPosition(name:string, distance:number):Vector3 {
     const root  = frameRoots.get(name)!;
     const front = new Vector3(-Math.sin(root.rotation.y), 0, -Math.cos(root.rotation.y)).scale(distance);
-    return new Vector3(root.position.x, 0, root.position.z).addInPlace(front);
+    return new Vector3(root.position.x, root.position.y - CENTER_Y, root.position.z).addInPlace(front);
 }

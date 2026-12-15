@@ -31,4 +31,12 @@ import "./painting/atmosphere.ts";
 import "./painting/corridor/corridor.ts";
 import "./painting/corridor/frames.ts";
 import "./painting/corridor/far_light.ts";
+import "./painting/corridor/pit.ts";
 import "./painting/particles.ts";
+import "./painting/mist_wall.ts";
+// Rails et wagon
+import "./painting/rails.ts";
+import "./painting/wagon.ts";
+// Fonctionnements du jeu
+import "./painting/game/wagon_onRails.ts";
+import "./painting/game/wagon_board.ts";

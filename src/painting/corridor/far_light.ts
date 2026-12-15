@@ -2,7 +2,7 @@ import { Color3, MeshBuilder, PointLight, StandardMaterial, TransformNode } from
 import { scene } from "../base.ts";
 import { FAR_LIGHT } from "../config.ts";
 import { hooksRenderLoop } from "../controls/refresh.ts";
-import { playerRoot } from "../player.ts";
+import { getPlayerPosition } from "../player.ts";
 
 /*
     Lumière au fond du couloir : l'élément qui attire l'œil.
@@ -44,7 +44,7 @@ farLight.range     = LIGHT_RANGE;
 /* MISE À JOUR */
 // La lumière recule avec le joueur et respire doucement
 hooksRenderLoop.set('farLight.follow', (dt:number) => {
-    farLightRoot.position.z = Math.min(playerRoot.position.z + DISTANCE, MAX_Z);
+    farLightRoot.position.z = Math.min(getPlayerPosition().z + DISTANCE, MAX_Z);
     time += dt;
     const pulse = 1 + Math.sin(time * PULSE_SPEED) * PULSE_AMOUNT;
     farLight.intensity = LIGHT_INTENSITY * pulse;

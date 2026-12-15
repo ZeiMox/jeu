@@ -1,6 +1,7 @@
-import { Color3, Color4, DefaultRenderingPipeline, ImageProcessingConfiguration, Scene } from "@babylonjs/core";
+import { Color3, Color4, DefaultRenderingPipeline, ImageProcessingConfiguration, Scalar, Scene } from "@babylonjs/core";
 import { scene, light } from "./base.ts";
-import { playerCamera } from "./player.ts";
+import { getPlayerPosition, playerCamera } from "./player.ts";
+import { hooksRenderLoop } from "./controls/refresh.ts";
 import { ATMOSPHERE } from "./config.ts";
 
 /*
@@ -13,14 +14,15 @@ import { ATMOSPHERE } from "./config.ts";
 // Configurations
 const {
     AMBIENT_SKY, AMBIENT_GROUND, AMBIENT_INTENSITY, FOG_COLOR, FOG_DENSITY,
+    HELL_DEPTH, HELL_FOG_COLOR, HELL_FOG_DENSITY, HELL_AMBIENT, HELL_AMBIENT_GROUND, HELL_AMBIENT_INTENSITY,
     EXPOSURE, CONTRAST, BLOOM_THRESHOLD, BLOOM_WEIGHT, BLOOM_KERNEL, BLOOM_SCALE,
     VIGNETTE_WEIGHT, VIGNETTE_COLOR, DOF_ENABLED, DOF_FOCUS, DOF_F_STOP, DOF_FOCAL_LENGTH
 } = ATMOSPHERE;
 
 /* LUMIÈRE AMBIANTE */
 // Blanc menthe venant du haut, un peu plus gris venant du sol
-light.diffuse     = AMBIENT_SKY;
-light.groundColor = AMBIENT_GROUND;
+light.diffuse     = AMBIENT_SKY.clone(); // Copies : elles sont modifiées en profondeur
+light.groundColor = AMBIENT_GROUND.clone();
 light.specular    = Color3.Black(); // Pas de reflets dus à l'ambiance
 light.intensity   = AMBIENT_INTENSITY;
 
@@ -58,3 +60,15 @@ if( DOF_ENABLED ) {
     pipeline.depthOfField.fStop         = DOF_F_STOP;
     pipeline.depthOfField.focalLength   = DOF_FOCAL_LENGTH;
 }
+
+/* DESCENTE AUX ENFERS */
+// Sous le sol du couloir, l'ambiance glisse vers le sombre et le rouge selon la profondeur du joueur
+hooksRenderLoop.set('atmosphere.depth', () => {
+    const depth = Scalar.Clamp(-getPlayerPosition().y / HELL_DEPTH, 0, 1);
+    Color3.LerpToRef(FOG_COLOR, HELL_FOG_COLOR, depth, scene.fogColor);
+    scene.clearColor.set(scene.fogColor.r, scene.fogColor.g, scene.fogColor.b, 1);
+    scene.fogDensity = Scalar.Lerp(FOG_DENSITY, HELL_FOG_DENSITY, depth);
+    Color3.LerpToRef(AMBIENT_SKY, HELL_AMBIENT, depth, light.diffuse);
+    Color3.LerpToRef(AMBIENT_GROUND, HELL_AMBIENT_GROUND, depth, light.groundColor);
+    light.intensity = Scalar.Lerp(AMBIENT_INTENSITY, HELL_AMBIENT_INTENSITY, depth);
+});
