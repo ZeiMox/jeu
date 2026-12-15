@@ -1,4 +1,4 @@
-// DEMONSTRATIONS
+// DEMONSTRATIONS DU COURS
 //import "./courses/sample.ts";
 //import "./courses/base.ts";
 //import "./courses/meshes.ts";
@@ -11,26 +11,21 @@
 //import "./courses/impulse.ts";
 //import "./courses/shadow.ts";
 
-// NIVEAU WAGONS
-import "./wagon/base.ts";
-//import "./wagon/controls/refresh.ts";
-//import "./wagon/controls/mouse.ts";
-//import "./wagon/controls/keyboard.ts";
-import "./wagon/wagon.ts";
-import "./wagon/rails.ts";
-import "./wagon/door.ts";
-//import "./wagon/player.ts";
-import "./wagon/chest.ts";
-//import "./wagon/torch.ts";
-//import "./wagon/particles.ts";
-//import "./wagon/atmosphere.ts";
-//import "./wagon/lever.ts";
-// Fonctionnements du jeu
-//import "./wagon/game/door_player_collision.ts";
-//import "./wagon/game/wagon_player_collision.ts";
-//import "./wagon/game/wagon_onRails.ts";
-//import "./wagon/game/day_night_cycle.ts";
-//import "./wagon/game/lever_controls.ts";
-// Textures
-//import "./wagon/texture_sample.ts";
-//import "./wagon/texture_plus.ts";
+// NIVEAU WAGONS DU COURS (référence, ne pas activer en même temps que « Les Limbes »)
+//import "./wagon/base.ts";
+//import "./wagon/wagon.ts";
+//import "./wagon/rails.ts";
+//import "./wagon/door.ts";
+//import "./wagon/chest.ts";
+
+// LES LIMBES
+// Socle : moteur, scène, contrôles
+import "./painting/base.ts";
+import "./painting/controls/refresh.ts";
+import "./painting/controls/mouse.ts";
+import "./painting/controls/keyboard.ts";
+// Joueur (crée la caméra) puis atmosphère (s'attache à cette caméra)
+import "./painting/player.ts";
+import "./painting/atmosphere.ts";
+// Décor
+import "./painting/corridor/corridor.ts";
