@@ -39,4 +39,8 @@ import "./painting/rails.ts";
 import "./painting/wagon.ts";
 // Fonctionnements du jeu
 import "./painting/game/wagon_onRails.ts";
+import "./painting/game/interactions.ts";
 import "./painting/game/wagon_board.ts";
+// Tableaux
+import "./painting/paintings/test_zone.ts";
+import "./painting/game/painting_enter.ts";

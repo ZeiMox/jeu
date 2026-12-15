@@ -172,6 +172,77 @@ export const FRAMES = {
     SPOT_RANGE    : 10,
 };
 
+/* ENTRÉE DANS LES TABLEAUX */
+// E devant un cadre (en le regardant) → l'image grandit jusqu'à remplir l'écran → téléportation
+// dans la zone → l'image s'estompe. La sortie, par le portail de la zone, fait l'inverse.
+export const PAINTING_ENTER = {
+    DEFAULT_ZONE : "test", // Zone utilisée par un tableau qui n'a pas encore la sienne
+    DISTANCE     : 4,      // Distance maximale entre le joueur et le mur du cadre (ou le portail)
+    HEIGHT_DIFF  : 1.5,    // Différence de hauteur maximale avec le sol du cadre
+    FACING_DOT   : .5,     // Il faut regarder le cadre : cos de l'angle maximal (60°)
+    PRIORITY     : 1,      // Passe avant le wagon (on descend du wagon juste devant le cadre)
+    EXIT_DISTANCE: 2.5,    // En sortant, le joueur réapparaît face au cadre, à cette distance
+    // Durées (secondes)
+    GROW_TIME    : .9,     // L'image grandit depuis le cadre jusqu'à remplir l'écran
+    HOLD_TIME    : .35,    // Image plein écran, le temps de changer de zone
+    FADE_TIME    : 1.4,    // L'image s'estompe sur la scène 3D
+    SHOW_TIME    : .7,     // Sortie : l'image apparaît en plein écran
+    SHRINK_TIME  : 1,      // Sortie : l'image rétrécit jusqu'au cadre
+    FADE_ZOOM    : 1.12,   // Zoom de l'image pendant qu'elle s'estompe (on « entre » dedans)
+    GROW_APPEAR  : .2,     // Part de la croissance pendant laquelle l'image apparaît sur la toile
+    SHRINK_DISAPPEAR: .2,  // Part de la fin du rétrécissement pendant laquelle elle s'efface sur la toile
+    PLACE_LIFT   : .05,    // Le joueur est posé un peu au-dessus du sol
+};
+
+/* ZONES (INTÉRIEUR DES TABLEAUX) */
+// Chaque tableau est une zone loin du couloir. SPAWN / EXIT : positions locales à la zone (sol).
+// EXIT_YAW : orientation du portail de sortie (son devant regarde vers -Z local tourné de ce yaw).
+export const ZONES = {
+    // Portail de sortie : un cadre doré ouvert sur le blanc des limbes
+    PORTAL: {
+        WIDTH       : 2.2,
+        HEIGHT      : 3,
+        CENTER_Y    : 1.9,  // Hauteur du centre au-dessus du sol
+        BORDER      : .2,
+        DEPTH       : .15,
+        BACK_DEPTH  : .3,   // Épaisseur du panneau qui porte le portail
+        BORDER_COLOR: Color3.FromHexString("#d8b860"),
+        BACK_COLOR  : Color3.FromHexString("#e8e4da"),
+        GLOW_COLOR  : new Color3(2, 2.05, 2), // Blanc limbes, au-dessus du seuil du bloom
+    },
+    // Zone vide de test (remplacée tableau par tableau à l'étape 6)
+    TEST: {
+        NAME     : "test",
+        OFFSET   : new Vector3(1000, 0, 0),
+        SPAWN    : new Vector3(0, 0, -3),
+        SPAWN_YAW: 0,
+        EXIT     : new Vector3(0, 0, -9),
+        EXIT_YAW : Math.PI,
+        ATMOSPHERE: {
+            FOG_COLOR        : Color3.FromHexString("#d9d4ee"),
+            FOG_DENSITY      : .02,
+            AMBIENT_SKY      : Color3.FromHexString("#fff4e6"),
+            AMBIENT_GROUND   : Color3.FromHexString("#8a86a8"),
+            AMBIENT_INTENSITY: .7,
+        },
+        SUN_DIRECTION : new Vector3(-.4, -1, .6),
+        SUN_COLOR     : Color3.FromHexString("#fff0d8"),
+        SUN_INTENSITY : .8,
+        // Décor : une île flottante et quelques rochers
+        PLATFORM_RADIUS: 14,
+        PLATFORM_DEPTH : 2,
+        PLATFORM_COLOR : Color3.FromHexString("#b9b4cc"),
+        ROCK_COUNT     : 9,
+        ROCK_SIZE_MIN  : .8,
+        ROCK_SIZE_MAX  : 2.2,
+        ROCK_RING_MIN  : 5,   // Distance au centre
+        ROCK_RING_MAX  : 12,
+        ROCK_COLOR     : Color3.FromHexString("#8f89a8"),
+        ROCK_SEED      : 7,
+        ROCK_CLEARANCE : 3,   // Espace libre autour du point d'arrivée et du portail
+    },
+};
+
 /* RAILS */
 // Looping : points de contrôle d'une boucle verticale qui se décale sur le côté pour ne pas se croiser
 function loopPoints(centerZ:number, radius:number, xStart:number, xEnd:number, steps:number):Vector3[] {
@@ -299,6 +370,7 @@ export const BOARDING = {
     DISTANCE   : 3,    // Distance maximale au wagon pour monter
     HEIGHT_DIFF: 1.5,  // Différence de hauteur maximale
     EXIT_OFFSET: 1.8,  // Distance du wagon où l'on pose le joueur en descendant
+    PRIORITY   : 0,    // Priorité de la touche E : passe après un cadre regardé
 };
 
 /* MUR DE BRUME */

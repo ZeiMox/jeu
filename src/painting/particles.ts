@@ -64,9 +64,16 @@ hooksRenderLoop.set('particles.groundMistFollow', () => {
 });
 
 /* CONTRÔLES */
+// État tenu ici : isStarted() du système de particules reste vrai après stop()
+let groundMistOn = groundMist.isStarted();
 export function startGroundMist():void {
-    if( !groundMist.isStarted() ) groundMist.start();
+    if( groundMistOn ) return;
+    groundMist.start();
+    groundMistOn = true;
 }
 export function stopGroundMist():void {
-    if( groundMist.isStarted() ) groundMist.stop();
+    if( !groundMistOn ) return;
+    groundMist.stop();
+    groundMist.reset(); // Plus aucune particule en vol
+    groundMistOn = false;
 }

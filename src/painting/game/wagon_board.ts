@@ -1,9 +1,9 @@
 import { Vector3 } from "@babylonjs/core";
-import { hooksKeyboard, type Keys } from "../controls/keyboard.ts";
-import { BOARDING, CONTROLS } from "../config.ts";
+import { BOARDING } from "../config.ts";
 import { boardPlayer, getPlayerPosition, playerOnBoard, unboardPlayer } from "../player.ts";
 import { wagonRoot, wagonSeat } from "../wagon.ts";
 import { cancelDeparture, getCurrentStop, isWagonStopped, requestDeparture } from "./wagon_onRails.ts";
+import { interactions } from "./interactions.ts";
 
 /*
     Monter dans le wagon et en descendre avec E.
@@ -13,18 +13,15 @@ import { cancelDeparture, getCurrentStop, isWagonStopped, requestDeparture } fro
 
 /* VARIABLES */
 // Configurations
-const { KEYS_INTERACT } = CONTROLS;
-const { DISTANCE, HEIGHT_DIFF, EXIT_OFFSET } = BOARDING;
-// Touche maintenue : une seule action par appui
-let interactHeld = false;
+const { DISTANCE, HEIGHT_DIFF, EXIT_OFFSET, PRIORITY } = BOARDING;
 
 /* OUTILS */
-// Le joueur est-il assez près du wagon pour monter ?
-function isNearWagon():boolean {
+// Distance du joueur au wagon, null s'il est trop loin pour monter
+function getBoardingDistance():number | null {
     const player = getPlayerPosition();
     const wagon  = wagonRoot.position;
     const horizontal = Math.hypot(player.x - wagon.x, player.z - wagon.z);
-    return horizontal <= DISTANCE && Math.abs(player.y - wagon.y) <= HEIGHT_DIFF;
+    return horizontal <= DISTANCE && Math.abs(player.y - wagon.y) <= HEIGHT_DIFF ? horizontal : null;
 }
 // Point où poser le joueur en descendant : sur le côté du wagon prévu par l'arrêt
 function getExitPosition():Vector3 {
@@ -35,22 +32,23 @@ function getExitPosition():Vector3 {
 }
 
 /* ACTIONS */
-// Appui sur E : monter ou descendre, seulement wagon à l'arrêt
-function interact():void {
-    if( !isWagonStopped() ) return;
-    if( playerOnBoard ) {
-        unboardPlayer(getExitPosition());
-        cancelDeparture();
-    }
-    else if( isNearWagon() ) {
+// Monter : à pied, wagon à l'arrêt et à portée
+interactions.set('wagon.board', {
+    label      : "Monter",
+    priority   : PRIORITY,
+    getDistance: () => !playerOnBoard && isWagonStopped() ? getBoardingDistance() : null,
+    action     : () => {
         boardPlayer(wagonSeat);
         requestDeparture();
-    }
-}
-
-/* HOOKS */
-hooksKeyboard.set('wagon.board', (keys:Keys) => {
-    const pressed = KEYS_INTERACT.some(code => keys[code]);
-    if( pressed && !interactHeld ) interact();
-    interactHeld = pressed;
+    },
+});
+// Descendre : dans le wagon à l'arrêt
+interactions.set('wagon.unboard', {
+    label      : "Descendre",
+    priority   : PRIORITY,
+    getDistance: () => playerOnBoard && isWagonStopped() ? 0 : null,
+    action     : () => {
+        unboardPlayer(getExitPosition());
+        cancelDeparture();
+    },
 });

@@ -5,7 +5,7 @@ import { getModuleCenterZ, getNicheWallX } from "./corridor.ts";
 
 /*
     Cadres des tableaux, accrochés au fond des niches du couloir, avec un spot au-dessus de chacun.
-    Ce sont les points d'entrée dans les tableaux (étape 5).
+    Ce sont les points d'entrée dans les tableaux (game/painting_enter.ts).
     En attendant les vraies images, chaque toile affiche un dégradé aux couleurs du tableau.
  */
 
@@ -19,6 +19,8 @@ const { MAX_LIGHTS } = CORRIDOR;
 // Toiles et roots, par nom de tableau
 export const frameRoots    = new Map<string, TransformNode>();
 export const frameCanvases = new Map<string, Mesh>();
+// Image de chaque tableau (URL), affichée en plein écran quand on y entre
+export const frameImages   = new Map<string, string>();
 
 /* MATÉRIAUX */
 // Moulure dorée commune à tous les cadres
@@ -27,13 +29,18 @@ borderMaterial.diffuseColor          = BORDER_COLOR;
 borderMaterial.specularColor         = BORDER_COLOR;
 borderMaterial.maxSimultaneousLights = MAX_LIGHTS;
 // Toile provisoire : dégradé vertical des couleurs du tableau, dessiné dans un canvas
+// (le même canvas donne la texture et l'image plein écran)
 function createCanvasMaterial(name:string, colors:string[]):StandardMaterial {
-    const texture  = new DynamicTexture(`frames.${name}.texture`, TEXTURE_SIZE, scene);
-    const ctx      = texture.getContext();
+    const canvas  = document.createElement("canvas");
+    canvas.width  = TEXTURE_SIZE;
+    canvas.height = TEXTURE_SIZE;
+    const ctx      = canvas.getContext("2d")!;
     const gradient = ctx.createLinearGradient(0, 0, 0, TEXTURE_SIZE);
     colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color));
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
+    frameImages.set(name, canvas.toDataURL());
+    const texture = new DynamicTexture(`frames.${name}.texture`, canvas, scene);
     texture.update();
 
     const material = new StandardMaterial(`frames.${name}.canvasMaterial`, scene);

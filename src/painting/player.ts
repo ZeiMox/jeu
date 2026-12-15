@@ -30,6 +30,7 @@ let jumpRequested = false; // Saut demandé pour la prochaine frame
 let jumpHeld      = false; // Touche de saut maintenue : il faut la relâcher pour ressauter
 let camDistance   = CAM_DISTANCE;
 export let playerOnBoard = false; // Dans le wagon : pas de physique, le joueur suit le wagon
+let controlsEnabled = true;       // Faux pendant une transition : clavier et souris ignorés
 // Intention de déplacement lue au clavier : x = strafe (droite +), z = avance (avant +)
 const input = Vector3.Zero();
 // Dernière position où le joueur avait les pieds au sol
@@ -95,6 +96,12 @@ function isOnGround():boolean {
 /* CLAVIER */
 // Lecture des touches : intention de déplacement et demande de saut
 function readKeyboard(keys:Keys):void {
+    // Contrôles bloqués : aucune intention
+    if( !controlsEnabled ) {
+        input.setAll(0);
+        jumpHeld = isPressed(keys, KEYS_JUMP);
+        return;
+    }
     input.z = (isPressed(keys, KEYS_FORWARD) ? 1 : 0) - (isPressed(keys, KEYS_BACKWARD) ? 1 : 0);
     input.x = (isPressed(keys, KEYS_RIGHT)   ? 1 : 0) - (isPressed(keys, KEYS_LEFT)     ? 1 : 0);
     // Saut : uniquement au moment où la touche est enfoncée
@@ -106,6 +113,7 @@ function readKeyboard(keys:Keys):void {
 /* SOURIS */
 // Rotation du personnage et inclinaison de la caméra
 function pivotCamera(event:PointerEvent):void {
+    if( !controlsEnabled ) return;
     // Gauche / droite : tout le personnage tourne
     playerRoot.rotation.y += event.movementX * MOUSE_SENSITIVITY;
     // Haut / bas : seul le pivot de la caméra s'incline
@@ -195,6 +203,17 @@ export function teleportPlayer(position:Vector3):void {
     playerRoot.position.copyFrom(position);
     verticalSpeed = 0;
     grounded      = false;
+}
+// Place le joueur à pied à un nouvel endroit (entrée / sortie d'un tableau) : regard horizontal, nouveau point sûr
+export function placePlayer(position:Vector3, yaw:number):void {
+    teleportPlayer(position);
+    lastSafePosition.copyFrom(position);
+    playerRoot.rotation.set(0, yaw, 0);
+    cameraPivot.rotation.x = 0;
+}
+// Active / bloque le clavier et la souris
+export function setPlayerControls(enabled:boolean):void {
+    controlsEnabled = enabled;
 }
 // Position du joueur dans le monde (même quand il est dans le wagon)
 export function getPlayerPosition():Vector3 {

@@ -80,3 +80,11 @@ export function setMistWallZ(z:number, instant:boolean = false):void {
         emitter.z = z;
     }
 }
+// Brume visible (dans le couloir) ou coupée (dans un tableau, le couloir est désactivé)
+export function startMistWall():void {
+    mist.start();
+}
+export function stopMistWall():void {
+    mist.stop();
+    mist.reset();
+}
