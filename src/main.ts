@@ -27,7 +27,8 @@ import "./painting/controls/keyboard.ts";
 // Joueur (crée la caméra) puis atmosphère (s'attache à cette caméra)
 import "./painting/player.ts";
 import "./painting/atmosphere.ts";
-// Décor
+// Couloir des limbes
 import "./painting/corridor/corridor.ts";
-// Debug : obstacles de test du joueur (désactivables avec DEBUG.TEST_AREA)
-import "./painting/test_area.ts";
+import "./painting/corridor/frames.ts";
+import "./painting/corridor/far_light.ts";
+import "./painting/particles.ts";
