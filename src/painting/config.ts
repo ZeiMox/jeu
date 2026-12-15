@@ -10,12 +10,17 @@ export const DEBUG = {
     AXES     : true,  // Repère X/Y/Z à l'origine
     INSPECTOR: false, // Inspector Babylon intégré à la page (lourd, capte les clics)
     AXES_SIZE: 1,     // Longueur des axes du repère
+    TEST_AREA: true,  // Obstacles de test du joueur (bloc, pilier, rampe, marches)
 };
 
 /* CONTRÔLES */
 export const CONTROLS = {
-    // Clavier
-    MOVE_SPEED       : 5,            // Vitesse de marche (unités / seconde)
+    // Touches (event.code = position physique : ZQSD en AZERTY = WASD en QWERTY)
+    KEYS_FORWARD     : ["KeyW", "ArrowUp"],
+    KEYS_BACKWARD    : ["KeyS", "ArrowDown"],
+    KEYS_LEFT        : ["KeyA", "ArrowLeft"],
+    KEYS_RIGHT       : ["KeyD", "ArrowRight"],
+    KEYS_JUMP        : ["Space"],
     // Souris
     MOUSE_SENSITIVITY: 0.002,        // Radians par pixel
     PITCH_MIN        : -Math.PI / 8, // Regard vers le haut, en radians
@@ -30,10 +35,27 @@ export const PLAYER = {
     NOSE_POS    : .65, // Position du nez, en ratio de la hauteur
     // Position initiale
     INITIAL_POS : new Vector3(0, 0, 0),
+    // Déplacements
+    MOVE_SPEED    : 5,   // Vitesse de marche (unités / seconde)
+    JUMP_SPEED    : 7.5, // Vitesse verticale au moment du saut (≈ 1,4 unité de haut)
+    GRAVITY       : 20,  // Accélération vers le bas (unités / seconde²)
+    MAX_FALL_SPEED: 30,  // Vitesse de chute maximale
+    GROUND_STICK  : 3,   // Vitesse vers le bas appliquée au sol : le joueur colle aux pentes en descente
+    MAX_DT        : .05, // Pas de temps maximal : évite de traverser un mur après un ralentissement
+    // Détection du sol
+    GROUND_PROBE  : .15, // Longueur du rayon qui cherche le sol sous les pieds
+    CEILING_RATIO : .5,  // En montée, si on a parcouru moins que ce ratio, on s'est cogné : fin du saut
+    // Chute dans le vide : retour au dernier point sûr
+    FALL_LIMIT_Y  : -20,
     // Caméra
-    CAM_DISTANCE: 4,   // Distance de la caméra derrière le personnage
-    CAM_HEIGHT  : 2.3, // Hauteur de la caméra par rapport aux pieds du personnage
-    CAM_MIN_Z   : .1,  // Plan de coupe proche de la caméra
+    CAM_DISTANCE    : 4,   // Distance de la caméra derrière le personnage
+    CAM_HEIGHT      : 2.3, // Hauteur de la caméra par rapport aux pieds du personnage
+    CAM_MIN_Z       : .1,  // Plan de coupe proche de la caméra
+    CAM_MIN_DISTANCE: .5,  // Distance minimale quand un mur est derrière le joueur
+    CAM_WALL_MARGIN : .3,  // Marge entre la caméra et le mur
+    CAM_RETURN_SPEED: 4,   // Vitesse de recul de la caméra quand le mur n'est plus là (unités / s)
+    CAM_HIDE_DISTANCE: 1.2, // En dessous, le personnage devient transparent pour ne pas boucher la vue
+    BODY_HIDDEN_ALPHA: .25, // Opacité du personnage quand la caméra est trop proche
 };
 
 /* COULOIR DES LIMBES */
@@ -43,6 +65,23 @@ export const CORRIDOR = {
     FLOOR_LENGTH: 200,
     FLOOR_COLOR : Color3.FromHexString("#f2f7f3"), // Blanc tirant sur le vert menthe
     FLOOR_SPECULAR: new Color3(.2, .2, .2),        // Sol légèrement brillant
+    // Murs provisoires de chaque côté du sol (remplacés par les arcades à l'étape 3)
+    WALL_HEIGHT   : 8,
+    WALL_THICKNESS: .5,
+};
+
+/* ZONE DE TEST DU JOUEUR (active si DEBUG.TEST_AREA) */
+export const TEST_AREA = {
+    COLOR    : Color3.FromHexString("#d6e2da"),
+    // Chaque obstacle : taille, position du centre, inclinaison autour de X (radians, négatif = monte vers +Z)
+    OBSTACLES: [
+        { NAME: "lowBlock",  SIZE: new Vector3(2, .8, 2),  POSITION: new Vector3(-4, .4, 8),     TILT: 0 },   // On peut sauter dessus
+        { NAME: "highBlock", SIZE: new Vector3(2, 2.5, 2), POSITION: new Vector3(4, 1.25, 8),    TILT: 0 },   // Trop haut pour sauter
+        { NAME: "ramp",      SIZE: new Vector3(3, .2, 8),  POSITION: new Vector3(0, 1.1, 16),    TILT: -.3 }, // Pente douce
+        { NAME: "step1",     SIZE: new Vector3(2, .5, 2),  POSITION: new Vector3(-8, .25, 14),   TILT: 0 },   // Marches à gravir en sautant
+        { NAME: "step2",     SIZE: new Vector3(2, 1.5, 2), POSITION: new Vector3(-8, .75, 16),   TILT: 0 },
+        { NAME: "step3",     SIZE: new Vector3(2, 2.5, 2), POSITION: new Vector3(-8, 1.25, 18),  TILT: 0 },
+    ],
 };
 
 /* ATMOSPHÈRE DU COULOIR */

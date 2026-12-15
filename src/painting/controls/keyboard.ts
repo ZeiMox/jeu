@@ -12,6 +12,10 @@ const keys:Keys = {};
 scene.onKeyboardObservable.add((kbInfo) => {
     keys[kbInfo.event.code] = kbInfo.type === KeyboardEventTypes.KEYDOWN;
 });
+// Perte du focus (Alt+Tab…) : le relâchement des touches n'est pas reçu, on les relâche toutes
+window.addEventListener("blur", () => {
+    for( const code in keys ) keys[code] = false;
+});
 // Calcul d'une frame : gestion des déclencheurs
 scene.onBeforeRenderObservable.add(() => {
     const dt = scene.getEngine().getDeltaTime() / 1000;

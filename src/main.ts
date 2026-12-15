@@ -29,3 +29,5 @@ import "./painting/player.ts";
 import "./painting/atmosphere.ts";
 // Décor
 import "./painting/corridor/corridor.ts";
+// Debug : obstacles de test du joueur (désactivables avec DEBUG.TEST_AREA)
+import "./painting/test_area.ts";
