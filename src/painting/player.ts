@@ -17,7 +17,7 @@ import { hooksRenderLoop } from "./controls/refresh.ts";
 const { KEYS_FORWARD, KEYS_BACKWARD, KEYS_LEFT, KEYS_RIGHT, KEYS_JUMP, MOUSE_SENSITIVITY, PITCH_MIN, PITCH_MAX } = CONTROLS;
 const {
     DIAMETER, HEIGHT, NOSE_POS, INITIAL_POS,
-    MOVE_SPEED, JUMP_SPEED, GRAVITY, MAX_FALL_SPEED, GROUND_STICK, MAX_DT, GROUND_PROBE, CEILING_RATIO, FALL_LIMIT_Y,
+    MOVE_SPEED, JUMP_SPEED, GRAVITY, MAX_FALL_SPEED, GROUND_STICK, KNOCKBACK_DAMPING, MAX_DT, GROUND_PROBE, CEILING_RATIO, FALL_LIMIT_Y,
     CAM_DISTANCE, CAM_HEIGHT, CAM_MIN_Z, CAM_MIN_DISTANCE, CAM_WALL_MARGIN, CAM_RETURN_SPEED,
     CAM_HIDE_DISTANCE, BODY_HIDDEN_ALPHA
 } = PLAYER;
@@ -29,6 +29,7 @@ let grounded      = false; // Pieds sur un sol
 let jumpRequested = false; // Saut demandé pour la prochaine frame
 let jumpHeld      = false; // Touche de saut maintenue : il faut la relâcher pour ressauter
 let camDistance   = CAM_DISTANCE;
+const knockback   = Vector3.Zero(); // Poussée extérieure horizontale, qui s'amortit
 export let playerOnBoard = false; // Dans le wagon : pas de physique, le joueur suit le wagon
 let controlsEnabled = true;       // Faux pendant une transition : clavier et souris ignorés
 let fallLimitY = FALL_LIMIT_Y;    // Sous cette hauteur, retour au point sûr (propre à chaque zone)
@@ -146,6 +147,9 @@ function updatePlayer(rawDt:number):void {
     jumpRequested = false;
     verticalSpeed = Math.max(verticalSpeed - GRAVITY * dt, -MAX_FALL_SPEED);
     move.y        = verticalSpeed * dt;
+    // Poussée extérieure (démon) : s'ajoute au déplacement puis s'amortit
+    move.addInPlace(knockback.scale(dt));
+    knockback.scaleInPlace(Math.max(1 - KNOCKBACK_DAMPING * dt, 0));
 
     // Déplacement avec collisions (le moteur fait glisser le joueur le long des murs)
     const startY = playerRoot.position.y;
@@ -202,6 +206,7 @@ hooksRenderLoop.set('player.camera', updateCamera);
 // Place le joueur à une position (point sûr, entrée dans un tableau…) et annule sa chute
 export function teleportPlayer(position:Vector3):void {
     playerRoot.position.copyFrom(position);
+    knockback.setAll(0);
     verticalSpeed = 0;
     grounded      = false;
 }
@@ -222,6 +227,13 @@ export function arePlayerControlsEnabled():boolean {
 // Hauteur de chute de la zone (mer de nuages, lave…) ; sans valeur : celle du couloir
 export function setPlayerFallLimit(y:number = FALL_LIMIT_Y):void {
     fallLimitY = y;
+}
+// Pousse le joueur (démon qui le touche) : vitesse horizontale amortie + petit bond
+export function pushPlayer(velocity:Vector3):void {
+    if( playerOnBoard ) return;
+    knockback.set(velocity.x, 0, velocity.z);
+    verticalSpeed = Math.max(verticalSpeed, velocity.y);
+    grounded      = false;
 }
 // Position du joueur dans le monde (même quand il est dans le wagon)
 export function getPlayerPosition():Vector3 {

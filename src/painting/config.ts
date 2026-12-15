@@ -43,6 +43,7 @@ export const PLAYER = {
     GRAVITY       : 20,  // Accélération vers le bas (unités / seconde²)
     MAX_FALL_SPEED: 30,  // Vitesse de chute maximale
     GROUND_STICK  : 3,   // Vitesse vers le bas appliquée au sol : le joueur colle aux pentes en descente
+    KNOCKBACK_DAMPING: 5, // Amortissement d'une poussée extérieure (démon), par seconde
     MAX_DT        : .05, // Pas de temps maximal : évite de traverser un mur après un ralentissement
     // Détection du sol
     GROUND_PROBE  : .15, // Longueur du rayon qui cherche le sol sous les pieds
@@ -479,12 +480,10 @@ export const ZONES = {
         SUN_DIRECTION: new Vector3(0, -1, .4),
         SUN_COLOR    : Color3.FromHexString("#ff9060"),
         SUN_INTENSITY: .35,
-        // Lave : plan lumineux qui pulse, sous le niveau des pierres
+        // Lave : plan lumineux qui pulse et coule, sous le niveau des pierres
         LAVA_Y       : -.8,
         LAVA_SIZE    : 300,
-        LAVA_COLOR   : Color3.FromHexString("#5a1404"),
-        LAVA_GLOW    : new Color3(1.25, .28, .03),
-        LAVA_PULSE   : .25,   // Amplitude de la pulsation
+        LAVA_PULSE   : .25,   // Amplitude de la pulsation de la lumière de la lave
         LAVA_PULSE_SPEED: 1.3,
         // Chemin : plateforme d'arrivée puis pierres jusqu'à la terrasse du palais (x, z, rayon)
         STONES: [
@@ -540,6 +539,72 @@ export const ZONES = {
         EMBER_LIFE_MIN: 3,
         EMBER_LIFE_MAX: 6,
         EMBER_SPEED   : new Vector3(.3, 1.2, .3),
+        // Lave v2 : croûte craquelée (cellules) dessinée dans un canvas ; la couche lumineuse glisse sous la croûte
+        LAVA_TEXTURE   : 256,
+        LAVA_CELLS     : 22,
+        LAVA_TILES     : 28,      // Répétitions de la texture sur le plan
+        LAVA_VEIN_WIDTH: .09,     // Largeur des veines lumineuses (part de la taille d'une cellule)
+        LAVA_CRUST     : "#2a0703",
+        LAVA_HOT       : "#ff4a08",
+        LAVA_VEIN      : "#ffc04a",
+        LAVA_FLOW      : new Vector2(.004, .012),   // Défilement de la couche lumineuse (tuiles/s)
+        LAVA_CRUST_FLOW: new Vector2(-.002, .005),  // Défilement de la croûte
+        // Fumée sombre qui monte lentement au loin
+        SMOKE_CAPACITY: 120,
+        SMOKE_RATE    : 8,
+        SMOKE_AREA    : 45,
+        SMOKE_COLOR   : new Color4(.13, .06, .05, .45),
+        SMOKE_SIZE_MIN: 4,
+        SMOKE_SIZE_MAX: 9,
+        SMOKE_LIFE_MIN: 8,
+        SMOKE_LIFE_MAX: 14,
+        SMOKE_SPEED   : new Vector3(.3, .8, .3),
+        // Éclairs : à intervalle aléatoire, un éclair zèbre le ciel, une lumière flashe et le brouillard s'éclaire
+        LIGHTNING: {
+            DELAY_MIN: 4,
+            DELAY_MAX: 9,
+            DURATION : .45,
+            FLICKERS : 3,     // Clignotements pendant un éclair
+            COLOR    : new Color3(2.4, 2.1, 3),
+            LIGHT_COLOR: Color3.FromHexString("#d8c8ff"),
+            INTENSITY: 2.2,
+            FOG_FLASH: new Color3(.35, .22, .3),  // Ajouté à la couleur du brouillard pendant le flash
+            DISTANCE : 120,
+            HEIGHT   : 75,
+            ARC      : 1.3,   // Demi-angle (rad) de part et d'autre de +Z
+            SEGMENTS : 14,
+            JITTER   : 7,
+            RADIUS   : .45,
+            BOLTS    : 3,     // Formes différentes
+        },
+        // Démons : ils gardent l'éclat sous la colonnade, foncent sur le joueur quand il monte sur la terrasse,
+        // le repoussent au contact ; trois tirs de peinture les abattent
+        DEMON: {
+            COUNT      : 4,
+            HITS       : 3,
+            HOME_CENTER: new Vector3(0, 3, 27),
+            HOME_RADIUS: 6,
+            BOB        : .6,
+            BOB_SPEED  : 1.3,
+            AGGRO      : 9,     // Distance du joueur au centre de leur garde pour qu'ils attaquent
+            SPEED      : 3.2,
+            TOUCH      : 1.2,   // Distance de contact
+            PUSH       : 6,     // Poussée horizontale donnée au joueur
+            PUSH_UP    : 3,
+            COOLDOWN   : 1.8,   // Repli après un contact (s)
+            HIT_PULSE  : .2,    // Gonflement bref quand il est touché (s)
+            DEATH_TIME : .7,
+            FLAP_SPEED : 9,
+            FLAP_ANGLE : .6,
+            BODY_COLOR : Color3.FromHexString("#1c0806"),
+            BODY_GLOW  : Color3.FromHexString("#6a1606"),
+            WING_COLOR : Color3.FromHexString("#3a0c08"),
+            SIZE       : 1.5,   // Échelle des démons
+            HORN_COLOR : Color3.FromHexString("#5a463a"),
+            EYE_GLOW   : new Color3(3, .7, .1),
+            BURST      : 80,     // Particules quand il meurt
+            BURST_COLOR: new Color4(1, .25, .05, 1),
+        },
         SEED          : 31,
     },
 };
