@@ -5,6 +5,7 @@ import { metalMaterial, woodMaterial } from "../wagon.ts";
 import { railMaterial, sleeperMaterial, stops } from "../rails.ts";
 import { activeZone, limboZone } from "../paintings/zone.ts";
 import { setWeaponPaint } from "../weapon.ts";
+import { fillHudColor } from "../hud.ts";
 import { unlockStop } from "./wagon_onRails.ts";
 
 /*
@@ -45,6 +46,7 @@ export function collectColor(name:string):void {
     collectedColors.push(name);
     // Le pistolet tire la dernière couleur obtenue
     setWeaponPaint(color.PAINT);
+    fillHudColor(name, color.PAINT);
     // Le wagon peut aller jusqu'à l'arrêt suivant celui du tableau
     const stopIndex = stops.findIndex(stop => stop.name === name);
     unlockStop(stopIndex + 1);

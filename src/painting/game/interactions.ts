@@ -2,11 +2,12 @@ import { hooksKeyboard, type Keys } from "../controls/keyboard.ts";
 import { type Vector3 } from "@babylonjs/core";
 import { CONTROLS } from "../config.ts";
 import { getPlayerPosition, playerOnBoard } from "../player.ts";
+import { hudMessages } from "../hud.ts";
 
 /*
     Toutes les actions de la touche E (monter, descendre, entrer dans un tableau, en sortir…).
     Chaque module y déclare ses actions ; à l'appui, une seule est déclenchée : celle de plus haute
-    priorité, puis la plus proche. Le HUD (étape 7) affichera le libellé de l'action disponible.
+    priorité, puis la plus proche. Le HUD affiche le libellé de l'action disponible.
  */
 
 /* TYPES */
@@ -61,6 +62,11 @@ export function getNearDistance(point:Vector3, maxDistance:number, maxHeightDiff
 }
 
 /* HOOKS */
+// Le HUD affiche l'action que déclencherait E
+hudMessages.set('interactions.label', () => {
+    const interaction = getCurrentInteraction();
+    return interaction ? `[E] ${interaction.label}` : null;
+});
 // Appui sur E (front montant) : l'action disponible est déclenchée
 hooksKeyboard.set('interactions.press', (keys:Keys) => {
     const pressed = KEYS_INTERACT.some(code => keys[code]);

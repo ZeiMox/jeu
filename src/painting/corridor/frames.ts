@@ -1,4 +1,4 @@
-import { Color3, DynamicTexture, type Mesh, MeshBuilder, SpotLight, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import { Color3, type Mesh, MeshBuilder, SpotLight, StandardMaterial, Texture, TransformNode, Vector3 } from "@babylonjs/core";
 import { scene } from "../base.ts";
 import { CORRIDOR, FRAMES } from "../config.ts";
 import { getModuleCenterZ, getNicheWallX } from "./corridor.ts";
@@ -6,13 +6,12 @@ import { getModuleCenterZ, getNicheWallX } from "./corridor.ts";
 /*
     Cadres des tableaux, accrochés au fond des niches du couloir, avec un spot au-dessus de chacun.
     Ce sont les points d'entrée dans les tableaux (game/painting_enter.ts).
-    En attendant les vraies images, chaque toile affiche un dégradé aux couleurs du tableau.
  */
 
 /* VARIABLES */
 // Configurations
 const {
-    LIST, CENTER_Y, BORDER, DEPTH, CANVAS_OFFSET, BORDER_COLOR, TEXTURE_SIZE,
+    LIST, CENTER_Y, BORDER, DEPTH, CANVAS_OFFSET, BORDER_COLOR, CANVAS_GLOW,
     SPOT_OFFSET, SPOT_TARGET, SPOT_COLOR, SPOT_INTENSITY, SPOT_ANGLE, SPOT_EXPONENT, SPOT_RANGE
 } = FRAMES;
 const { MAX_LIGHTS } = CORRIDOR;
@@ -28,30 +27,21 @@ const borderMaterial = new StandardMaterial("frames.borderMaterial", scene);
 borderMaterial.diffuseColor          = BORDER_COLOR;
 borderMaterial.specularColor         = BORDER_COLOR;
 borderMaterial.maxSimultaneousLights = MAX_LIGHTS;
-// Toile provisoire : dégradé vertical des couleurs du tableau, dessiné dans un canvas
-// (le même canvas donne la texture et l'image plein écran)
-function createCanvasMaterial(name:string, colors:string[]):StandardMaterial {
-    const canvas  = document.createElement("canvas");
-    canvas.width  = TEXTURE_SIZE;
-    canvas.height = TEXTURE_SIZE;
-    const ctx      = canvas.getContext("2d")!;
-    const gradient = ctx.createLinearGradient(0, 0, 0, TEXTURE_SIZE);
-    colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color));
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
-    frameImages.set(name, canvas.toDataURL());
-    const texture = new DynamicTexture(`frames.${name}.texture`, canvas, scene);
-    texture.update();
-
+// Toile : la reproduction du tableau, mate
+function createCanvasMaterial(name:string, image:string):StandardMaterial {
+    frameImages.set(name, image);
     const material = new StandardMaterial(`frames.${name}.canvasMaterial`, scene);
-    material.diffuseTexture        = texture;
+    material.diffuseTexture        = new Texture(image, scene);
+    material.emissiveTexture       = material.diffuseTexture;
+    material.emissiveColor         = CANVAS_GLOW;
     material.specularColor         = Color3.Black(); // Peinture mate
+    material.fogEnabled            = false;          // Les tableaux percent la brume : ils attirent l'œil
     material.maxSimultaneousLights = MAX_LIGHTS;
     return material;
 }
 
 /* GÉNÉRATION DES CADRES */
-for( const { NAME, MODULE, SIDE, FLOOR_Y, WIDTH, HEIGHT, PLACEHOLDER } of LIST ) {
+for( const { NAME, MODULE, SIDE, FLOOR_Y, WIDTH, HEIGHT, IMAGE } of LIST ) {
     // Root collé au fond de la niche (ou au mur du puits) ; son -Z local regarde vers la nef
     const root = new TransformNode(`frames.${NAME}.root`, scene);
     root.position.set(getNicheWallX(SIDE), FLOOR_Y + CENTER_Y, getModuleCenterZ(MODULE));
@@ -61,7 +51,7 @@ for( const { NAME, MODULE, SIDE, FLOOR_Y, WIDTH, HEIGHT, PLACEHOLDER } of LIST )
     // Toile
     const canvas = MeshBuilder.CreatePlane(`frames.${NAME}.canvas`, { width:WIDTH, height:HEIGHT }, scene);
     canvas.position.z = -CANVAS_OFFSET;
-    canvas.material   = createCanvasMaterial(NAME, PLACEHOLDER);
+    canvas.material   = createCanvasMaterial(NAME, IMAGE);
     canvas.parent     = root;
     frameCanvases.set(NAME, canvas);
 

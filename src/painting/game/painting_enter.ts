@@ -10,6 +10,8 @@ import { startGroundMist, stopGroundMist } from "../particles.ts";
 import { mistWallRoot, startMistWall, stopMistWall } from "../mist_wall.ts";
 import { railsRoot } from "../rails.ts";
 import { wagonRoot } from "../wagon.ts";
+import { doorRoot } from "../door.ts";
+import { leverRoot } from "../lever.ts";
 import { activateZone, activeZone, limboZone, zones } from "../paintings/zone.ts";
 import { getFullScreenRect, getMeshScreenRect, hideOverlay, lerpRect, type ScreenRect, setOverlayLook, setOverlayRect, showOverlay } from "../overlay.ts";
 import { interactions, setInteractionsEnabled } from "./interactions.ts";
@@ -39,7 +41,7 @@ let enteredFrame:string | null = null;
 
 /* LE COULOIR EST UNE ZONE */
 // Tous les éléments du couloir sont rattachés à la zone des limbes, désactivée quand on est dans un tableau
-for( const root of [corridorRoot, pitRoot, farLightRoot, railsRoot, wagonRoot, mistWallRoot, ...frameRoots.values()] ) {
+for( const root of [corridorRoot, pitRoot, farLightRoot, railsRoot, wagonRoot, mistWallRoot, doorRoot, leverRoot, ...frameRoots.values()] ) {
     root.parent = limboZone.root;
 }
 // Les particules du couloir ne tournent que quand on y est

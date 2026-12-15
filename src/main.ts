@@ -34,6 +34,11 @@ import "./painting/corridor/far_light.ts";
 import "./painting/corridor/pit.ts";
 import "./painting/particles.ts";
 import "./painting/mist_wall.ts";
+import "./painting/door.ts";
+import "./painting/lever.ts";
+// Interface
+import "./painting/hud.ts";
+import "./painting/screens.ts";
 // Rails et wagon
 import "./painting/rails.ts";
 import "./painting/wagon.ts";
@@ -48,3 +53,7 @@ import "./painting/paintings/friedrich.ts";
 import "./painting/paintings/vangogh.ts";
 import "./painting/paintings/martin.ts";
 import "./painting/game/painting_enter.ts";
+// Fin
+import "./painting/game/lever_controls.ts";
+import "./painting/game/ending.ts";
+import "./painting/game/title.ts";

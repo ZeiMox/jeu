@@ -7,10 +7,11 @@ import { Color3, Color4, Vector3 } from "@babylonjs/core";
 
 /* DEBUG */
 export const DEBUG = {
-    AXES            : true,  // Repère X/Y/Z à l'origine
+    AXES            : false, // Repère X/Y/Z à l'origine
     INSPECTOR       : false, // Inspector Babylon intégré à la page (lourd, capte les clics)
     AXES_SIZE       : 1,     // Longueur des axes du repère
     UNLOCK_ALL_STOPS: false, // Tous les arrêts du wagon débloqués dès le départ (pour tester)
+    SKIP_TITLE      : false, // Pas d'écran titre au lancement (pour tester)
 };
 
 /* CONTRÔLES */
@@ -149,19 +150,19 @@ export const PIT = {
 /* CADRES DES TABLEAUX */
 // Chaque cadre est accroché au fond d'une niche : MODULE = index du module, SIDE = -1 gauche / 1 droite.
 // FLOOR_Y : niveau du sol sous le tableau (0 = couloir, PIT.FLOOR_Y = puits des enfers).
-// Les proportions suivent les vrais tableaux. PLACEHOLDER : couleurs de l'image provisoire.
+// Les proportions suivent les vrais tableaux. IMAGE : reproduction (domaine public), servie depuis public/.
 export const FRAMES = {
     LIST: [
-        { NAME: "friedrich", MODULE: 17, SIDE: -1, FLOOR_Y: 0,   WIDTH: 2.6, HEIGHT: 3.4, PLACEHOLDER: ["#cfd9e0", "#8c9aa3", "#2f3b2f"] },
-        { NAME: "vangogh",   MODULE: 24, SIDE: 1,  FLOOR_Y: 0,   WIDTH: 4,   HEIGHT: 3.2, PLACEHOLDER: ["#1d3a78", "#4a76c0", "#e8c94a"] },
-        { NAME: "martin",    MODULE: 30, SIDE: -1, FLOOR_Y: -24, WIDTH: 4.8, HEIGHT: 3.2, PLACEHOLDER: ["#1a0a08", "#7a1a0c", "#ff6a1a"] },
+        { NAME: "friedrich", MODULE: 17, SIDE: -1, FLOOR_Y: 0,   WIDTH: 2.67, HEIGHT: 3.4, IMAGE: "/paintings/friedrich.webp" },
+        { NAME: "vangogh",   MODULE: 24, SIDE: 1,  FLOOR_Y: 0,   WIDTH: 4.02, HEIGHT: 3.2, IMAGE: "/paintings/vangogh.webp" },
+        { NAME: "martin",    MODULE: 30, SIDE: -1, FLOOR_Y: -24, WIDTH: 4.85, HEIGHT: 3.2, IMAGE: "/paintings/martin.webp" },
     ],
     CENTER_Y      : 3.2,  // Hauteur du centre des tableaux au-dessus du sol
     BORDER        : .22,  // Largeur de la moulure
     DEPTH         : .15,  // Épaisseur de la moulure (dépasse du mur)
     CANVAS_OFFSET : .02,  // Décalage de la toile devant le mur
     BORDER_COLOR  : Color3.FromHexString("#d8b860"), // Doré
-    TEXTURE_SIZE  : 256,  // Taille de l'image provisoire
+    CANVAS_GLOW   : Color3.FromHexString("#2a2a2a"), // Légère lueur propre : la toile reste lisible hors du spot
     // Spot au-dessus de chaque tableau (vraie source de lumière)
     SPOT_OFFSET   : new Vector3(0, 2.6, -1.6), // Par rapport au centre du tableau (z négatif = vers la nef)
     SPOT_TARGET   : new Vector3(0, -.3, 0),    // Point visé, par rapport au centre du tableau
@@ -648,12 +649,69 @@ export const MIST_WALL = {
     PREWARM_STEP  : 10,
 };
 
+/* PORTE DE LA FIN */
+// Un mur ferme le couloir juste après le dernier arrêt ; la lumière est derrière sa porte à deux battants
+export const DOOR = {
+    Z             : 188,
+    WALL_HEIGHT   : 20,   // Jusque dans la voûte
+    WALL_THICKNESS: .6,
+    WALL_MARGIN   : .5,   // Le mur s'enfonce un peu dans les murs des niches
+    WIDTH         : 5,    // Ouverture (deux battants)
+    HEIGHT        : 7,
+    LEAF_THICKNESS: .25,
+    TRIM          : .3,   // Moulure dorée autour de l'ouverture
+    WALL_COLOR    : Color3.FromHexString("#e9f1ec"),
+    LEAF_COLOR    : Color3.FromHexString("#f6f4ec"),
+    TRIM_COLOR    : Color3.FromHexString("#d8b860"),
+    OPEN_ANGLE    : Math.PI * .55, // Les battants s'ouvrent vers la lumière
+    OPEN_TIME     : 2.5,
+    OPEN_DELAY    : .4,   // Après la fin de l'animation du levier
+    MIST_Z_OPEN   : 230,  // Porte ouverte : le mur de brume recule derrière la lumière
+};
+
+/* LEVIER */
+// Cliquable (souris) quand on est assez près ; il bascule puis ouvre la porte
+export const LEVER = {
+    POSITION     : new Vector3(4.5, 0, 185),
+    YAW          : -Math.PI / 2,     // Il fait face au rail
+    BASE_SIZE    : new Vector3(.7, .9, .5),
+    HANDLE_LENGTH: 1,
+    HANDLE_RADIUS: .06,
+    KNOB_SIZE    : .22,
+    ANGLE_OFF    : -Math.PI / 4,
+    ANGLE_ON     : Math.PI / 4,
+    PULL_TIME    : .8,
+    DISTANCE     : 3.5,              // Distance maximale pour l'actionner
+    FACING_DOT   : .7,               // Ou simplement tourné vers lui (caméra à la 3ᵉ personne : le viser au centre est peu pratique)
+    BASE_COLOR   : Color3.FromHexString("#d9e2dc"),
+    HANDLE_COLOR : Color3.FromHexString("#d8b860"),
+    KNOB_GLOW    : new Color3(1.6, 1.4, .8),
+    HIGHLIGHT    : Color3.FromHexString("#fff2c0"),
+};
+
+/* FIN */
+// La porte franchie, le joueur avance seul vers la lumière, tout se fond dans le blanc, puis l'écran de fin
+export const ENDING = {
+    TRIGGER_DISTANCE: 1.2,  // Distance après la porte qui déclenche la fin
+    WALK_SPEED      : 2,
+    TURN_SPEED      : 2,    // Le regard se tourne vers la lumière (radians / seconde)
+    FADE_TIME       : 4,    // Fondu au blanc
+    SCREEN_DELAY    : .8,   // Blanc complet avant l'écran de fin
+};
+
+/* HUD */
+export const HUD = {
+    DOT_SIZE  : 22,   // Pastilles de couleur (pixels)
+    FONT      : "Georgia, 'Times New Roman', serif",
+    TEXT_COLOR: "#ffffff",
+};
+
 /* LUMIÈRE DU FOND */
 // Lumière qu'on n'atteint jamais : elle reste à DISTANCE devant le joueur
 export const FAR_LIGHT = {
     DISTANCE       : 70,
     HEIGHT         : 6,
-    MAX_Z          : 200, // Elle s'arrête là, derrière la porte de la fin (étape 7)
+    MAX_Z          : 200, // Elle s'arrête là, derrière la porte de la fin
     DIAMETER       : 7,
     COLOR          : new Color3(3, 3, 2.7), // Très au-dessus de 1 : énorme halo de bloom
     LIGHT_COLOR    : Color3.FromHexString("#fff4dc"),

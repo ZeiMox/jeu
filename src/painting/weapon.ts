@@ -7,6 +7,7 @@ import { hooksMouseClick } from "./controls/mouse.ts";
 import { hooksRenderLoop } from "./controls/refresh.ts";
 import { arePlayerControlsEnabled, playerCamera, playerRoot } from "./player.ts";
 import { particlesTexture } from "./particles.ts";
+import { setCrosshair } from "./hud.ts";
 
 /*
     Pistolet à peinture : trouvé dans le tableau 1, il se tient ensuite dans la main du joueur.
@@ -163,6 +164,7 @@ export function equipWeapon():void {
     weaponRoot.parent = playerRoot;
     weaponRoot.position.copyFrom(HAND_POSITION);
     weaponRoot.rotation.setAll(0);
+    setCrosshair(true);
 }
 export function isWeaponEquipped():boolean {
     return equipped;

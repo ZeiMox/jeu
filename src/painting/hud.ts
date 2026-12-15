@@ -1,0 +1,109 @@
+import { type Color3 } from "@babylonjs/core";
+import { COLORS, HUD } from "./config.ts";
+import { hooksRenderLoop } from "./controls/refresh.ts";
+
+/*
+    Affichage tête haute, en HTML par-dessus la scène :
+    - les pastilles des couleurs récupérées, en haut à gauche (vides, puis remplies) ;
+    - le message de l'action possible, en bas au centre (« [E] Monter », « [Clic] Actionner le levier »…) ;
+    - un petit viseur au centre quand on tient le pistolet.
+    Les modules proposent leur message par les hooks hudMessages ; le premier non nul s'affiche.
+ */
+
+/* VARIABLES */
+// Configurations
+const { DOT_SIZE, FONT, TEXT_COLOR } = HUD;
+// Messages proposés, clé 'element.action' ; null = rien à dire
+export const hudMessages:Map<string, () => string | null> = new Map();
+// Dernier message affiché (le DOM n'est touché que s'il change)
+let shownMessage:string | null = null;
+let crosshairWanted = false;
+
+/* ÉLÉMENTS */
+// Calque qui couvre l'écran sans capter la souris
+const layer = document.createElement("div");
+layer.id = "hud";
+Object.assign(layer.style, {
+    position     : "fixed",
+    inset        : "0",
+    pointerEvents: "none",
+    fontFamily   : FONT,
+    color        : TEXT_COLOR,
+    textShadow   : "0 0 6px rgba(0, 0, 0, .55)",
+    display      : "none",
+});
+document.body.appendChild(layer);
+// Pastilles : une par tableau, contour blanc, remplies à la récupération
+const dotsBox = document.createElement("div");
+Object.assign(dotsBox.style, { position:"absolute", top:"18px", left:"18px", display:"flex", gap:"10px" });
+const dots = COLORS.LIST.map(() => {
+    const dot = document.createElement("div");
+    Object.assign(dot.style, {
+        width       : `${DOT_SIZE}px`,
+        height      : `${DOT_SIZE}px`,
+        borderRadius: "50%",
+        border      : `2px solid ${TEXT_COLOR}`,
+        boxShadow   : "0 0 6px rgba(0, 0, 0, .4)",
+        transition  : "background-color 1s",
+    });
+    dotsBox.appendChild(dot);
+    return dot;
+});
+layer.appendChild(dotsBox);
+// Message d'action
+const message = document.createElement("div");
+Object.assign(message.style, {
+    position : "absolute",
+    bottom   : "12%",
+    width    : "100%",
+    textAlign: "center",
+    fontSize : "22px",
+    letterSpacing: ".04em",
+});
+layer.appendChild(message);
+// Viseur
+const crosshair = document.createElement("div");
+Object.assign(crosshair.style, {
+    position    : "absolute",
+    left        : "50%",
+    top         : "50%",
+    width       : "6px",
+    height      : "6px",
+    margin      : "-3px 0 0 -3px",
+    borderRadius: "50%",
+    background  : TEXT_COLOR,
+    boxShadow   : "0 0 4px rgba(0, 0, 0, .6)",
+    display     : "none",
+});
+layer.appendChild(crosshair);
+
+/* CONTRÔLES */
+// Affiche / cache tout le HUD (écran titre, transitions, fin)
+export function setHudVisible(visible:boolean):void {
+    layer.style.display = visible ? "block" : "none";
+}
+// Remplit la pastille d'un tableau avec sa couleur
+export function fillHudColor(name:string, color:Color3):void {
+    const index = COLORS.LIST.findIndex(entry => entry.NAME === name);
+    if( index >= 0 ) dots[index].style.backgroundColor = color.toHexString();
+}
+// Viseur au centre de l'écran (quand le pistolet est en main)
+export function setCrosshair(visible:boolean):void {
+    crosshairWanted = visible;
+}
+
+/* MISE À JOUR */
+// Premier message disponible, et viseur seulement souris capturée
+hooksRenderLoop.set('hud.update', () => {
+    let text:string | null = null;
+    for( const getMessage of hudMessages.values() ) {
+        text = getMessage();
+        if( text ) break;
+    }
+    if( text !== shownMessage ) {
+        message.textContent = text ?? "";
+        shownMessage = text;
+    }
+    const locked = document.pointerLockElement !== null;
+    crosshair.style.display = crosshairWanted && locked ? "block" : "none";
+});
