@@ -649,6 +649,49 @@ export const MIST_WALL = {
     PREWARM_STEP  : 10,
 };
 
+/* CRÉATURES DES LIMBES (modèles GLB importés et animés, voir public/models/CREDITS.md) */
+// Baleines célestes qui nagent lentement sous la voûte, venues de la lumière.
+// Elles suivent le joueur : elles naissent dans la brume devant lui et s'y dissolvent derrière.
+export const WHALES = {
+    MODEL          : "/models/corridor/whale.glb",
+    COUNT          : 2,
+    SIZE           : 7,    // Plus grande dimension (envergure des nageoires)
+    Y              : 16,   // Sous le sommet de la voûte (19,8), au-dessus du rail (10,5) et du joueur dans le wagon
+    Y_AMPLITUDE    : .8,   // Ondulation verticale
+    Y_PERIOD       : 9,    // secondes
+    X_AMPLITUDE    : 2,    // Sinuosité gauche / droite
+    X_WAVELENGTH   : 60,   // Longueur d'onde de la sinuosité
+    SPEED          : 2.2,  // Vers -Z (vers le joueur qui avance)
+    RANGE          : 110,  // Elles vont de joueur + RANGE/2 à joueur - RANGE/2
+    Z_MIN          : -14,  // Limites du couloir (derrière le réveil, devant la porte)
+    Z_MAX          : 182,
+    FADE_DISTANCE  : 10,   // Elles grandissent / rétrécissent près des limites
+    ANIMATION_SPEED: .45,  // Nage lente
+    MODEL_ROTATION : Vector3.Zero(), // Correction d'orientation à l'import (aucune)
+    YAW_OFFSET     : Math.PI,          // Le modèle regarde vers -Z : demi-tour
+    COLOR          : Color3.FromHexString("#f4fbf8"), // Blanc limbes
+    GLOW           : Color3.FromHexString("#5d7a74"), // Légère lueur propre, bleutée
+};
+// Papillons lumineux qui voltigent devant les colonnes, le long du couloir
+export const BUTTERFLIES = {
+    MODEL          : "/models/corridor/butterfly.glb",
+    COUNT          : 18,
+    SIZE           : 1.1,  // Envergure (queue comprise)
+    Z_FROM         : -8,   // Répartis entre ces deux z, en alternant les côtés
+    Z_TO           : 178,
+    X_INSIDE       : -1.6, // Distance par rapport à l'axe des colonnes (négatif : côté nef)
+    Y_MIN          : 2,
+    Y_MAX          : 4.2,
+    RADIUS         : 1.3,  // Rayon de leur balade autour de leur point d'ancrage
+    WANDER_SPEED   : .35,  // Vitesse de la balade
+    ANIMATION_SPEED: 1.2,  // Battements d'ailes
+    MODEL_ROTATION : Vector3.Zero(),
+    YAW_OFFSET     : 0,
+    EMISSIVE       : 1.3,  // Intensité de la lueur (10 dans le modèle : saturé en blanc sur le blanc du couloir)
+    ALPHA_CUTOFF   : .03,  // Le fond noir de la texture (sans canal alpha) devient transparent sous ce seuil de luminosité
+    SEED           : 7,
+};
+
 /* PORTE DE LA FIN */
 // Un mur ferme le couloir juste après le dernier arrêt ; la lumière est derrière sa porte à deux battants
 export const DOOR = {

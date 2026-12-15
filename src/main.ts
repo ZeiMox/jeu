@@ -34,6 +34,8 @@ import "./painting/corridor/far_light.ts";
 import "./painting/corridor/pit.ts";
 import "./painting/particles.ts";
 import "./painting/mist_wall.ts";
+import "./painting/corridor/whales.ts";
+import "./painting/corridor/butterflies.ts";
 import "./painting/door.ts";
 import "./painting/lever.ts";
 // Interface
