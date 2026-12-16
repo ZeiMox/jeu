@@ -11,6 +11,7 @@ import { playerCamera } from "./player.ts";
     - les touches sont un peu tordues par un bruit, pour qu'elles ne soient pas alignées sur les pixels ;
     - un grain et une trame de toile par-dessus.
     Taille des touches réglée pour un écran de REFERENCE_HEIGHT pixels de haut, proportionnelle au-delà.
+    Seulement dans les tableaux : game/paint_style.ts l'attache et le détache (aucun coût dans les limbes).
  */
 
 /* VARIABLES */
@@ -98,7 +99,7 @@ void main(void) {
 export const paintFilter = ENABLED ? new PostProcess(
     "paintFilter", "paintFilter",
     ["texelSize", "stepSize", "distort", "flowScale", "grain", "grainScale", "weave", "weaveScale", "strength"],
-    null, 1, playerCamera, Texture.BILINEAR_SAMPLINGMODE, scene.getEngine(), false, `#define RADIUS ${RADIUS}`
+    null, 1, null, Texture.BILINEAR_SAMPLINGMODE, scene.getEngine(), false, `#define RADIUS ${RADIUS}`
 ) : null;
 // Réglages envoyés au shader à chaque image ; tailles proportionnelles à la hauteur de l'écran
 const texelSize = new Vector2();
@@ -115,3 +116,13 @@ if( paintFilter ) paintFilter.onApply = (effect) => {
     effect.setFloat("weaveScale", WEAVE_SCALE * scale);
     effect.setFloat("strength", STRENGTH);
 };
+
+/* CONTRÔLES */
+// Attache le filtre à la caméra (à la fin de la chaîne, après le pipeline) ou l'en détache
+let attached = false;
+export function setPaintFilterActive(active:boolean):void {
+    if( !paintFilter || active === attached ) return;
+    if( active ) playerCamera.attachPostProcess(paintFilter);
+    else playerCamera.detachPostProcess(paintFilter);
+    attached = active;
+}

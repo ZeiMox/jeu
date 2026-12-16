@@ -105,6 +105,7 @@ src/
       wagon_onRails.ts    déplacement, arrêts devant les tableaux, limite de progression
       painting_enter.ts   entrée / sortie des tableaux (fondu « Link Click »)
       color_progress.ts   couleur ramassée → wagon/rails colorés → arrêt suivant débloqué
+      paint_style.ts      rendu peinture (pinceau + filtre) activé dans les tableaux, coupé dans les limbes
       weapon_hits.ts      impacts : décor et ciel à ranimer (Van Gogh), diablotins (Martin)
       lever_controls.ts   clic levier → animation → porte
       ending.ts           avance vers la lumière, fondu au blanc, écran titre
@@ -140,7 +141,8 @@ src/
 - **Couloir infini** : brouillard dense + module d'arcade répété en instances + lumière émissive au fond
   qui recule quand on avance. Elle s'arrête derrière la porte à la fin.
 - **Depth of field** : activable/désactivable dans `config.ts` (coûteux sur les PC de l'école).
-- **Look « peinture »** : couleurs plates + deux couches générées en code (aucune image téléchargée) :
+- **Look « peinture »**, **dans les tableaux seulement** (les limbes restent lisses, `game/paint_style.ts`) :
+  couleurs plates + deux couches générées en code (aucune image téléchargée) :
   `brush.ts` (plugin de matériau : coups de pinceau projetés selon les axes du monde sur tout `StandardMaterial`
   éclairé sans texture) et `paint_filter.ts` (post-traitement : filtre de Kuwahara qui regroupe l'image en touches,
   grain et trame de toile). Réglages dans `PAINT_FILTER` et `BRUSH` (`config.ts`), désactivables (`ENABLED`).

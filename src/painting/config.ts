@@ -1227,22 +1227,23 @@ export const ATMOSPHERE = {
 };
 
 /* RENDU PEINTURE */
-// Post-traitement sur toute l'image : filtre de Kuwahara (la couleur se regroupe en touches plates),
+// Post-traitement sur toute l'image, dans les tableaux seulement (pas dans les limbes) : filtre de Kuwahara (la couleur se regroupe en touches plates),
 // touches un peu tordues par un bruit, grain et trame de toile
 export const PAINT_FILTER = {
     ENABLED   : true,  // Désactivable si les PC de l'école peinent
     RADIUS    : 4,     // Rayon du filtre en échantillons (coût : (2R+1)² lectures par pixel)
-    STEP      : 2.2,   // Écart entre deux échantillons, en pixels pour un écran de 1080 de haut (taille des touches)
+    STEP      : 1.3,   // Écart entre deux échantillons, en pixels pour un écran de 1080 de haut (taille des touches)
     REFERENCE_HEIGHT: 1080,
-    DISTORT   : 4,     // Déformation des touches (pixels)
+    DISTORT   : 2,     // Déformation des touches (pixels)
     FLOW_SCALE: 14,    // Taille des déformations (pixels)
-    GRAIN     : .07,   // Grain de la toile (variation de luminosité)
+    GRAIN     : .035,   // Grain de la toile (variation de luminosité)
     GRAIN_SCALE: 1.6,  // Taille d'un grain (pixels)
-    WEAVE     : .025,  // Trame de la toile
+    WEAVE     : .01,   // Trame de la toile
     WEAVE_SCALE: 3,    // Pas de la trame (pixels)
-    STRENGTH  : 1,     // Mélange avec l'image d'origine (0 à 1)
+    STRENGTH  : .75,   // Mélange avec l'image d'origine (0 à 1)
 };
 // Texture de coups de pinceau, générée en code, projetée sur les matériaux éclairés qui n'ont pas de texture
+// (dans les tableaux seulement : force nulle dans les limbes)
 export const BRUSH = {
     ENABLED   : true,
     SIZE      : 512,   // Côté de la texture (pixels), répétable
@@ -1252,13 +1253,14 @@ export const BRUSH = {
     LENGTH_MAX: 70,
     WIDTH_MIN : 5,
     WIDTH_MAX : 15,
-    VALUE_MIN : 168,   // Valeur d'un coup (0-255) : plus sombre ou plus clair que le fond
+    VALUE_MIN : 185,   // Valeur d'un coup (0-255) : plus sombre ou plus clair que le fond
     VALUE_MAX : 255,
     ALPHA_MIN : .3,
     ALPHA_MAX : .7,
     ANGLE     : .5,    // Direction dominante des coups (rad)
     ANGLE_SPREAD: .45, // Écart autour de la direction dominante (rad)
-    LEVEL     : 1.15,  // Compense l'assombrissement moyen de la texture
-    WORLD_SIZE: 3,     // Taille d'une répétition de la texture dans le monde (unités)
+    LEVEL     : 1.1,   // Compense l'assombrissement moyen de la texture
+    WORLD_SIZE: 3,  
+    STRENGTH  : .5,    // Part des coups de pinceau dans la couleur (0 : couleur plate), dans les tableaux   // Taille d'une répétition de la texture dans le monde (unités)
     SEED      : 7,
 };

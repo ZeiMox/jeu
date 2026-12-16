@@ -61,6 +61,9 @@ export const brushTexture = new DynamicTexture("brush.texture", SIZE, scene, tru
 brushTexture.wrapU = Texture.WRAP_ADDRESSMODE;
 brushTexture.wrapV = Texture.WRAP_ADDRESSMODE;
 
+// Force actuelle des coups de pinceau (0 : couleur plate) ; réglée par game/paint_style.ts selon la zone
+let brushStrength = 0;
+
 /* APPLICATION */
 // Plugin des matériaux standard : la couleur est multipliée par les coups de pinceau, projetés selon les trois
 // axes du monde (projection triplanaire). Les touches ont ainsi la même taille sur tous les objets, quels que soient
@@ -84,8 +87,12 @@ class BrushPlugin extends MaterialPluginBase {
     }
     getUniforms() {
         return {
-            ubo     : [{ name:"brushWorldSize", size:1, type:"float" }, { name:"brushLevel", size:1, type:"float" }],
-            fragment: "#ifdef BRUSH\nuniform float brushWorldSize;\nuniform float brushLevel;\n#endif",
+            ubo     : [
+                { name:"brushWorldSize", size:1, type:"float" },
+                { name:"brushLevel", size:1, type:"float" },
+                { name:"brushStrength", size:1, type:"float" },
+            ],
+            fragment: "#ifdef BRUSH\nuniform float brushWorldSize;\nuniform float brushLevel;\nuniform float brushStrength;\n#endif",
         };
     }
     isReadyForSubMesh():boolean {
@@ -94,6 +101,7 @@ class BrushPlugin extends MaterialPluginBase {
     bindForSubMesh(uniformBuffer:UniformBuffer):void {
         uniformBuffer.updateFloat("brushWorldSize", WORLD_SIZE);
         uniformBuffer.updateFloat("brushLevel", LEVEL);
+        uniformBuffer.updateFloat("brushStrength", brushStrength);
         uniformBuffer.setTexture("brushSampler", brushTexture);
     }
     // Échantillonnage triplanaire (normale de la face, calculée par les dérivées de la position)
@@ -115,10 +123,14 @@ float brushStrokes(vec3 position) {
 #endif`,
             CUSTOM_FRAGMENT_UPDATE_DIFFUSE: `
 #ifdef BRUSH
-baseColor.rgb *= brushStrokes(vPositionW);
+baseColor.rgb *= mix(1.0, brushStrokes(vPositionW), brushStrength);
 #endif`,
         };
     }
+}
+// Force des coups de pinceau (uniform : pas de recompilation des matériaux quand elle change)
+export function setBrushStrength(strength:number):void {
+    brushStrength = strength;
 }
 // Tous les matériaux standard créés ensuite reçoivent le plugin
 if( ENABLED ) {
