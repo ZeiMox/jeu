@@ -30,8 +30,9 @@ clic gauche : tirer de la peinture, tirer le levier.
 ## Déroulement d'une partie
 
 1. **Couloir** : monter dans le wagon (E). Il s'arrête devant le premier tableau ; descendre et entrer dans le cadre.
-2. **Friedrich** : sauter de piton en piton au-dessus de la mer de nuages, ramasser le pistolet à peinture,
-   puis l'éclat vert près du voyageur. Sortir par le cadre doré.
+2. **Friedrich** : gravir la montagne par le sentier en spirale, à travers la mer de nuages et les rafales
+   de vent. Au sommet, monter sur le rocher en avancée : on devient le voyageur du tableau. Ramasser ensuite
+   le pistolet à peinture et l'éclat vert, puis sortir par le cadre doré.
 3. **Van Gogh** : tirer sur les maisons de la rue pour rallumer leurs fenêtres ; l'église s'illumine et
    l'éclat jaune apparaît devant elle.
 4. **Martin** : depuis le chemin de pierres, abattre les démons qui gardent le palais (trois tirs chacun),

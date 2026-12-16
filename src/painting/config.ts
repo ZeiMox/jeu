@@ -217,14 +217,15 @@ export const ZONES = {
     FRIEDRICH: {
         NAME     : "friedrich",
         OFFSET   : new Vector3(1000, 0, 0),
-        SPAWN    : new Vector3(0, 0, -3),
+        // Arrivée et portail : recalculés depuis le début du sentier (friedrich.ts), ces valeurs ne servent qu'à la création
+        SPAWN    : new Vector3(0, 0, 0),
         SPAWN_YAW: 0,
-        EXIT     : new Vector3(0, 0, -9),
-        EXIT_YAW : Math.PI,
-        FALL_LIMIT_Y: -8,  // Chute dans la mer de nuages → retour au dernier rocher
+        EXIT     : new Vector3(0, 0, 0),
+        EXIT_YAW : 0,
+        FALL_LIMIT_Y: -10, // Sous le sentier, dans le nuage → retour au dernier point du sentier
         ATMOSPHERE: {
             FOG_COLOR        : Color3.FromHexString("#dfe3e0"), // = horizon du ciel : la brume s'y fond
-            FOG_DENSITY      : .011,
+            FOG_DENSITY      : .011, // Remplacée à chaque frame selon l'altitude (FOG_LEVELS)
             AMBIENT_SKY      : Color3.FromHexString("#f4f1ea"),
             AMBIENT_GROUND   : Color3.FromHexString("#7d8a90"),
             AMBIENT_INTENSITY: .8,
@@ -232,22 +233,118 @@ export const ZONES = {
         SUN_DIRECTION: new Vector3(-.3, -1, .5),
         SUN_COLOR    : Color3.FromHexString("#fff0d8"),
         SUN_INTENSITY: .7,
-        // Pitons : centre (x, z), hauteur du dessus, rayon. Le premier porte l'arrivée, le dernier le voyageur.
-        PEAKS: [
-            { X: 0,    Z: -5,   TOP: 0,   RADIUS: 6   },
-            { X: 0,    Z: 4,    TOP: .6,  RADIUS: 2   },
-            { X: 3,    Z: 8.5,  TOP: 1.2, RADIUS: 1.8 },
-            { X: 2,    Z: 13.5, TOP: 1.6, RADIUS: 2.2 },
-            { X: -2,   Z: 17.5, TOP: 1,   RADIUS: 1.6 },
-            { X: -1.5, Z: 22,   TOP: 1.9, RADIUS: 1.8 },
-            { X: 1,    Z: 27.5, TOP: 2.4, RADIUS: 3.5 },
+        // Montagne : un grand massif dont le sommet arrondi domine la mer de nuages.
+        // Son rayon suit le profil d'un rocher peint (voir mountainRadius dans friedrich.ts).
+        MOUNTAIN: {
+            TOP_Y        : 58,   // Hauteur du plateau du sommet
+            BOTTOM_Y     : -45,  // Le pied se perd sous le nuage
+            RADIUS_TOP   : 6,    // Rayon du plateau du sommet
+            RADIUS_BOTTOM: 34,
+            SIDES        : 28,
+            RINGS        : 40,
+            JITTER       : .02,  // Irrégularité (part du rayon) : faible, le sentier s'appuie dessus
+            STRATA       : .25,  // Strates larges (par unité de hauteur)
+        },
+        // Sentier en spirale autour de la montagne, du pied (dans le nuage) jusqu'au plateau du sommet.
+        // La position le long du sentier est un nombre u de 0 (départ) à 1 (sommet) ; la hauteur monte avec u.
+        PATH: {
+            START_Y     : 0,     // Hauteur du départ (le sommet : MOUNTAIN.TOP_Y)
+            TURNS       : 3.2,   // Nombre de tours autour de la montagne (≈ 430 unités de sentier)
+            START_ANGLE : 0,     // Angle du départ autour de la montagne (0 = +Z, sens horaire vu du dessus)
+            INNER       : -1.4,  // Bord intérieur du sentier, par rapport au flanc (enfoncé dans la montagne)
+            OUTER       : 2.8,   // Bord extérieur, par rapport au flanc
+            EDGE_NOISE  : .35,   // Bord extérieur irrégulier
+            LIP_DROP    : .7,    // Épaisseur du bord
+            UNDER_DROP  : 4,     // Le dessous rejoint le flanc, plus bas
+            STEP        : .6,    // Échantillonnage du sentier (unités)
+            BEFORE_START: 3,     // Le sentier commence un peu avant le départ (pour le portail)
+            // Trous à franchir : position u du début, longueur (unités), pierres pour traverser (0 = un saut)
+            GAPS: [
+                { U: .07, LENGTH: 2.2, STONES: 0 },
+                { U: .16, LENGTH: 6.5, STONES: 2 },
+                { U: .27, LENGTH: 2.6, STONES: 0 },
+                { U: .37, LENGTH: 9,   STONES: 3 },
+                { U: .48, LENGTH: 2.6, STONES: 0 },
+                { U: .59, LENGTH: 7,   STONES: 2 },
+                { U: .70, LENGTH: 2.4, STONES: 0 },
+                { U: .79, LENGTH: 6.5, STONES: 2 }, // Plus haut, le flanc est trop plat : on tomberait dans une fosse
+            ],
+            STONE_RADIUS: .95,
+            STONE_RISE  : .3,    // Les pierres dépassent un peu du sentier (hauteur max)
+            STONE_DEPTH : 7,     // Elles plongent dans le vide
+            STONE_ZIGZAG: .6,    // Décalage alterné vers le flanc / vers le vide
+            // Rochers sur le sentier : on les contourne (u, côté intérieur)
+            BOULDERS     : [.04, .12, .22, .33, .43, .54, .65, .75, .86, .93],
+            BOULDER      : { RADIUS_TOP: .75, RADIUS_BOTTOM: .95, HEIGHT: 1.6, RISE: 1.1, OFFSET: .2 }, // OFFSET : depuis le flanc
+            GROUND_COLOR : Color3.FromHexString("#6e6a4c"), // Dessus du sentier : terre et mousse
+            TREES        : 45,  // Sapins au bord du sentier (hors des abords des trous et des rochers)
+            TREE_CLEAR   : 3.5, // Distance minimale à un trou, un rocher ou au départ
+            FALL_DROP    : 4,    // Tomber plus bas que ça sous le dernier point sûr du sentier → on y revient
+            PIT_DROP     : 1.5,  // Ou se retrouver au sol aussi bas (fond d'un trou) → on y revient aussi
+        },
+        // Sommet : un rocher en avancée sur le bord du plateau, d'où l'on contemple la mer de nuages
+        SUMMIT: {
+            VIEW_ANGLE     : 2.6,  // Direction de la vue (angle autour de la montagne, comme PATH.START_ANGLE)
+            OUTCROP_DISTANCE: 5.2, // Distance du centre au rocher en avancée
+            OUTCROP_RADIUS : 1.5,
+            OUTCROP_HEIGHT : .35,  // Au-dessus du plateau
+            TRIGGER_RADIUS : 1.3,  // Monter sur le rocher lance le plan contemplatif
+            PORTAL_ANGLE   : -1.6, // Le portail de sortie y apparaît ensuite (angle relatif à la vue)
+            PORTAL_DISTANCE: 3.2,
+            WEAPON_ANGLE   : .75,  // Le pistolet flotte sur le plateau, sur le côté (angle relatif à la vue)
+            WEAPON_DISTANCE: 3.4,
+            SHARD_OFFSET   : new Vector3(-1.3, 1.5, .4), // Éclat vert, à gauche du voyageur (repère du voyageur)
+            PLAYER_BACK    : 2.4,  // Le joueur se retrouve derrière le voyageur, à cette distance
+        },
+        // Plan contemplatif : le joueur devient le voyageur du tableau, vu de dos
+        CONTEMPLATION: {
+            FADE        : .7,    // Fondu au blanc à l'entrée et à la sortie du plan (s)
+            HOLD        : 7,     // Durée du plan (s)
+            CAM_DISTANCE: 1.5,   // Caméra derrière le joueur (lui-même caché, derrière le voyageur)
+            CAM_PITCH   : -.03,  // Inclinaison (positif : vers le bas) : un peu en contre-plongée, comme le tableau
+            DRIFT_PITCH : -.04,  // La caméra se relève doucement pendant le plan
+            TITLE       : "Le Voyageur contemplant une mer de nuages · Caspar David Friedrich, vers 1818",
+        },
+        // Brouillard selon l'altitude : très dense dans le nuage, il se lève en approchant du sommet
+        FOG_LEVELS: [
+            { Y: 0,  DENSITY: .085, COLOR: Color3.FromHexString("#e3e6e3") },
+            { Y: 30, DENSITY: .06,  COLOR: Color3.FromHexString("#e6e8e5") },
+            { Y: 38, DENSITY: .035, COLOR: Color3.FromHexString("#e8e9e6") },
+            { Y: 44, DENSITY: .009, COLOR: Color3.FromHexString("#dfe3e0") },
+            { Y: 58, DENSITY: .003, COLOR: Color3.FromHexString("#dfe3e0") },
         ],
-        PEAK_BOTTOM : -30,  // Les pitons plongent dans les nuages
-        PEAK_FLARE  : 1.35, // Le pied d'un piton est plus large que son sommet
-        WEAPON_PEAK : 3,    // Le pistolet est posé sur ce piton
-        TRAVELER_PEAK: 6,   // Le voyageur se tient sur ce piton, de dos
-        TRAVELER_OFFSET: new Vector3(0, 0, 1.2),  // Par rapport au centre du piton
-        SHARD_OFFSET   : new Vector3(-1.4, 1.4, .5), // Éclat vert, flottant à gauche du voyageur (par rapport au piton)
+        RIDGES_MIN_Y: 37,  // Les montagnes lointaines n'apparaissent qu'en sortant du nuage
+        // Rafales de vent : annoncées par la mer de nuages qui s'agite, elles ralentissent et secouent la caméra
+        WIND: {
+            CALM_MIN    : 4.5,  // Accalmie entre deux rafales (s)
+            CALM_MAX    : 7.5,
+            WARNING     : 1.8,  // Annonce : les nuages s'agitent (s)
+            WARNING_LEVEL: .35, // Force du vent pendant l'annonce (effets visuels seulement)
+            RISE        : .4,   // Montée de la rafale (s)
+            GUST_MIN    : 2.4,  // Durée de la rafale (s)
+            GUST_MAX    : 3.4,
+            FADE        : .9,   // Retombée (s)
+            SLOWDOWN    : .55,  // Part de la vitesse de marche perdue au plus fort
+            // Secousses : douces en marchant, brutales à l'arrêt
+            SHAKE_WALK  : .012, // Amplitude (radians)
+            SHAKE_STILL : .045,
+            SHAKE_WALK_FREQ : 5,  // Fréquence (Hz)
+            SHAKE_STILL_FREQ: 11,
+            SHAKE_BLEND : 3,    // Passage d'une secousse à l'autre (par seconde)
+            LEAN        : .03,  // La caméra penche sous le vent (roulis, radians)
+            MOVING_SPEED: .8,   // Au-dessus de cette vitesse (unités / s), le joueur marche
+            CALM_Y      : 56.5, // Plus de rafale à cette hauteur : le sommet est calme
+            // Effets visuels
+            CLOUD_PUSH  : .03,  // Vitesse ajoutée aux couches de nuages (répétitions / s)
+            PUFF_PUSH   : 2.5,  // Accélération des bouffées
+            STREAK_CAPACITY: 260,
+            STREAK_RATE : 120,  // Traînées de vent autour du joueur, au plus fort
+            STREAK_AREA : new Vector3(14, 5, 14),
+            STREAK_SPEED: 22,
+            STREAK_COLOR: new Color4(.6, .66, .72, .55), // Gris bleuté : visibles sur le blanc du nuage
+            HINT_GUSTS  : 2,    // Les premières rafales sont expliquées dans le HUD
+            HINT        : "Une rafale se lève… avancez pour garder l'équilibre",
+        },
         // Le voyageur, de dos : redingote vert sombre, cheveux roux au vent, canne à droite, un pied sur un rocher
         TRAVELER: {
             COAT     : Color3.FromHexString("#22351f"),
@@ -273,8 +370,8 @@ export const ZONES = {
         },
         // Tutoriel : messages du HUD au bon moment (les actions [E] restent prioritaires)
         TUTORIAL: {
-            MOVE_TIME : 6,        // Secondes d'affichage du message de déplacement à l'arrivée
-            JUMP_ZONE : [-1, 2.5], // z (local) où l'on propose de sauter : bord du premier rocher
+            MOVE_TIME : 6,     // Secondes d'affichage du message de déplacement à l'arrivée
+            JUMP_AHEAD: 5,     // Distance (unités) avant le premier trou où l'on propose de sauter
         },
         // Rochers « peints » : facettes, strates brun-rouge, mousse sur le dessus (comme le premier plan du tableau)
         ROCK: {
@@ -286,19 +383,18 @@ export const ZONES = {
             MOSS      : Color3.FromHexString("#5d6b3c"),
             STRATA    : 1.3,  // Fréquence des strates (par unité de hauteur)
         },
-        // Rochers et sapins du décor, au loin, qui émergent de la brume
+        // Pitons et sapins qui émergent de la mer de nuages autour de la montagne
         DECOR_ROCKS: {
-            COUNT     : 16,
+            COUNT     : 30,
             VARIANTS  : 4,    // Formes différentes (instanciées)
-            RING_MIN  : 22,   // Distance au centre de la zone
-            RING_MAX  : 75,
-            CLEAR_X   : 9,    // Couloir libre autour du parcours (|x| < CLEAR_X entre ces z)
-            CLEAR_Z   : [-14, 34],
-            HEIGHT_MIN: 6,    // Hauteur au-dessus des nuages
+            RING_MIN  : 48,   // Distance au centre de la montagne
+            RING_MAX  : 150,
+            HEIGHT_MIN: 3,    // Hauteur au-dessus de la mer de nuages
             HEIGHT_MAX: 16,
-            WIDTH_MIN : 2.5,
-            WIDTH_MAX : 6,
-            TREE_RATE : .6,   // Part des rochers qui portent des sapins
+            DEPTH     : 50,   // Ils plongent sous le nuage
+            WIDTH_MIN : 3,
+            WIDTH_MAX : 8,
+            TREE_RATE : .6,   // Part des pitons qui portent des sapins
             TREES_MAX : 4,
         },
         TREE: {
@@ -308,8 +404,10 @@ export const ZONES = {
             COLOR  : Color3.FromHexString("#2e3a2a"),
             TRUNK_COLOR: Color3.FromHexString("#3b2c22"),
         },
-        // Mer de nuages : plan clair + couches de nuages qui dérivent + bouffées
-        CLOUDS_Y      : -6,
+        // Mer de nuages : nappe claire (dessus et dessous) + couches de nuages qui dérivent + bouffées.
+        // Le sentier commence dessous : on monte à travers le nuage.
+        CLOUDS_Y      : 39,   // Dessus de la nappe
+        CLOUDS_FLOOR_Y: -12,  // Fond du nuage, sous le départ (on ne voit jamais le vide)
         CLOUDS_SIZE   : 600,
         CLOUDS_COLOR  : Color3.FromHexString("#eef1ef"),
         CLOUDS_GLOW   : Color3.FromHexString("#9aa3a3"),
@@ -323,7 +421,7 @@ export const ZONES = {
         CLOUD_COLOR   : Color3.FromHexString("#f6f7f4"),
         PUFF_CAPACITY : 300,
         PUFF_RATE     : 40,
-        PUFF_AREA     : 60,   // Demi-côté de la zone d'émission
+        PUFF_AREA     : new Vector3(32, 4, 32), // Demi-taille de la zone d'émission, autour du joueur
         PUFF_COLOR    : new Color4(1, 1, 1, .5),
         PUFF_SIZE_MIN : 6,
         PUFF_SIZE_MAX : 14,
@@ -343,10 +441,10 @@ export const ZONES = {
             TEXTURE : 512,
         },
         // Montagnes au loin : deux chaînes en anneau, la plus lointaine plus pâle (perspective atmosphérique).
-        // BUMP : un grand sommet marqué (à gauche, comme dans le tableau)
+        // BUMP : un grand sommet marqué ; BUMP_ANGLE est relatif à la vue du sommet (négatif : à gauche, comme dans le tableau)
         RIDGES: [
-            { DISTANCE: 170, HEIGHT_MIN: 3,  HEIGHT_MAX: 13, COLOR: Color3.FromHexString("#9dabb5"), BUMP_ANGLE: -.55, BUMP_HEIGHT: 17, BUMP_WIDTH: .16 },
-            { DISTANCE: 280, HEIGHT_MIN: 8,  HEIGHT_MAX: 22, COLOR: Color3.FromHexString("#bcc6cc"), BUMP_ANGLE: .7,   BUMP_HEIGHT: 14, BUMP_WIDTH: .25 },
+            { DISTANCE: 190, HEIGHT_MIN: 2,  HEIGHT_MAX: 12, COLOR: Color3.FromHexString("#9dabb5"), BUMP_ANGLE: -.55, BUMP_HEIGHT: 17, BUMP_WIDTH: .16 },
+            { DISTANCE: 300, HEIGHT_MIN: 6,  HEIGHT_MAX: 20, COLOR: Color3.FromHexString("#bcc6cc"), BUMP_ANGLE: .7,   BUMP_HEIGHT: 14, BUMP_WIDTH: .25 },
         ],
         RIDGE_SEGMENTS: 160,
         SEED           : 11,

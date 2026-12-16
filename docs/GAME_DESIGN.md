@@ -41,13 +41,18 @@ Ambiance : blanc tirant sur le vert menthe pâle, quasi monochrome, rares touche
 
 ## Tableau 1 — *Le Voyageur contemplant une mer de nuages* (Caspar David Friedrich, 1818) → vert
 
-- Rôle : **tutoriel** (déplacement, saut, ramassage).
-- Décor : pitons rocheux low-poly qui émergent d'une mer de nuages (grand plan + particules lentes),
-  montagnes au loin, ciel nuageux clair en dégradé.
-- Parcours : de piton en piton jusqu'au rocher du voyageur. Le **pistolet à peinture** est trouvé en chemin.
-- Le **voyageur** (de dos, manteau vert sombre) tient l'éclat **vert**. Candidat GLB animé (manteau/cheveux
-  au vent) ; sinon des oiseaux.
-- Chute dans la brume → retour au dernier rocher sûr.
+- Rôle : **tutoriel** (déplacement, saut, ramassage) et **immersion** : l'immensité de la montagne et de la vue.
+- Le joueur arrive au pied d'une grande montagne, **dans la mer de nuages** : il n'y voit presque rien.
+  Un **sentier en spirale** monte autour du flanc (≈ 2 min si l'on va vite) : quelques trous à sauter,
+  des pierres pour traverser, des rochers à contourner, des sapins qui sortent de la brume.
+- Plus il monte, plus la **brume se lève** ; il sort du nuage et découvre la mer de nuages, les pitons et
+  les montagnes au loin.
+- **Rafales de vent** : annoncées par les nuages qui s'agitent, elles ralentissent la marche et secouent la
+  caméra, plus brutalement si l'on reste immobile. Elles ne font jamais tomber.
+- Au **sommet**, sur le rocher en avancée : fondu, le joueur **devient le voyageur** du tableau, vu de dos face
+  à la mer de nuages (plan contemplatif avec le titre). Ensuite le voyageur reste là, le **pistolet à peinture**
+  et l'éclat **vert** apparaissent, et le portail de sortie aussi (pas besoin de redescendre).
+- Chute → retour au dernier point sûr du sentier (jamais un tour plus bas).
 
 ## Tableau 2 — *La Nuit étoilée* (Vincent van Gogh, 1889) → jaune/bleu
 

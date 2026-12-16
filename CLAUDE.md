@@ -13,7 +13,7 @@ l'amène devant des **tableaux** dans lesquels il entre et se balade librement. 
 Après le 3ᵉ tableau, un **levier** ouvre la **porte** derrière laquelle se trouve la lumière. Fondu au blanc, fin.
 
 Tableaux, dans cet ordre :
-1. *Le Voyageur contemplant une mer de nuages* (Friedrich) → **vert**. Tutoriel, pitons rocheux, on y trouve le pistolet à peinture.
+1. *Le Voyageur contemplant une mer de nuages* (Friedrich) → **vert**. Tutoriel : ascension d'une montagne dans la mer de nuages, rafales de vent, plan du voyageur au sommet, pistolet à peinture.
 2. *La Nuit étoilée* (Van Gogh) → **jaune/bleu**. Rallumer les fenêtres du village au pistolet.
 3. *Pandémonium* (John Martin) → **rouge**. Abattre les démons devant le palais.
 

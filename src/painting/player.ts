@@ -33,6 +33,9 @@ const knockback   = Vector3.Zero(); // Poussée extérieure horizontale, qui s'a
 export let playerOnBoard = false; // Dans le wagon : pas de physique, le joueur suit le wagon
 let controlsEnabled = true;       // Faux pendant une transition : clavier et souris ignorés
 let fallLimitY = FALL_LIMIT_Y;    // Sous cette hauteur, retour au point sûr (propre à chaque zone)
+let speedFactor = 1;              // Ralentissement de la marche au sol (vent…)
+let cameraDistanceOverride:number | null = null; // Distance imposée à la caméra (plan cinématique)
+const cameraShake = Vector3.Zero(); // Secousse de la caméra (rotation ajoutée, vent…)
 // Intention de déplacement lue au clavier : x = strafe (droite +), z = avance (avant +)
 const input = Vector3.Zero();
 // Dernière position où le joueur avait les pieds au sol
@@ -137,7 +140,8 @@ function updatePlayer(rawDt:number):void {
     const move = playerRoot.forward.scale(input.z).addInPlace(playerRoot.right.scale(input.x));
     move.y = 0;
     if( move.lengthSquared() > 1 ) move.normalize();
-    move.scaleInPlace(MOVE_SPEED * dt);
+    // Le ralentissement ne s'applique qu'au sol : un saut garde toujours sa portée
+    move.scaleInPlace(MOVE_SPEED * (grounded ? speedFactor : 1) * dt);
 
     // Vertical : saut seulement depuis le sol, puis gravité
     if( jumpRequested && grounded ) {
@@ -182,12 +186,15 @@ function updateCamera(dt:number):void {
     const hit = scene.pickWithRay(cameraRay, isCameraObstacle);
 
     // Distance voulue : devant le mur, ou la distance normale
+    const free = cameraDistanceOverride ?? CAM_DISTANCE;
     const wanted = hit?.hit
-        ? Math.max(hit.distance - CAM_WALL_MARGIN, CAM_MIN_DISTANCE)
-        : CAM_DISTANCE;
+        ? Math.min(Math.max(hit.distance - CAM_WALL_MARGIN, CAM_MIN_DISTANCE), free)
+        : free;
     // Rapprochement immédiat (pas de mur traversé), recul progressif (pas d'à-coup)
     camDistance = wanted < camDistance ? wanted : Math.min(camDistance + CAM_RETURN_SPEED * dt, wanted);
     playerCamera.position.z = -camDistance;
+    // Secousse éventuelle (rotation de base nulle : la caméra regarde le pivot)
+    playerCamera.rotation.copyFrom(cameraShake);
 
     // Caméra collée au personnage : il devient transparent pour ne pas boucher la vue
     const alpha = camDistance < CAM_HIDE_DISTANCE ? BODY_HIDDEN_ALPHA : 1;
@@ -227,6 +234,27 @@ export function arePlayerControlsEnabled():boolean {
 // Hauteur de chute de la zone (mer de nuages, lave…) ; sans valeur : celle du couloir
 export function setPlayerFallLimit(y:number = FALL_LIMIT_Y):void {
     fallLimitY = y;
+}
+// Ralentit la marche au sol (1 = vitesse normale)
+export function setPlayerSpeedFactor(factor:number):void {
+    speedFactor = factor;
+}
+// Pieds au sol ?
+export function isPlayerGrounded():boolean {
+    return grounded;
+}
+// Secousse de la caméra (angles en radians ; Vector3.Zero() pour l'arrêter)
+export function setCameraShake(rotation:Vector3):void {
+    cameraShake.copyFrom(rotation);
+}
+// Distance de la caméra imposée (plan cinématique) ; null : distance normale
+export function setCameraDistance(distance:number | null):void {
+    cameraDistanceOverride = distance;
+}
+// Affiche / cache le personnage (il « devient » un autre le temps d'un plan)
+export function setPlayerVisible(visible:boolean):void {
+    playerBody.isVisible = visible;
+    playerNose.isVisible = visible;
 }
 // Pousse le joueur (démon qui le touche) : vitesse horizontale amortie + petit bond
 export function pushPlayer(velocity:Vector3):void {
