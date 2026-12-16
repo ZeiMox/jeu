@@ -83,7 +83,8 @@ src/
     base.ts               moteur, scène, caméra, highlight layer
     config.ts             toutes les constantes
     controls/             keyboard.ts, mouse.ts, refresh.ts (repris du cours)
-    player.ts             perso « peint » simple : ZQSD/flèches + strafe, saut, collisions, caméra anti-mur
+    player.ts             déplacements ZQSD/flèches + strafe, saut, collisions, caméra anti-mur
+    player_body.ts        silhouette humaine très fine, blanc immaculé, sans visage ni sexe, animée en code ; se colore comme le wagon
     wagon.ts              wagon blanc thème limbes, se colore au fil des couleurs récupérées
     rails.ts              notre path + extrusion + traverses, blanc → coloré
     lever.ts, door.ts     sortie au bout du couloir (porte avant la lumière)

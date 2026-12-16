@@ -2,6 +2,7 @@ import { type Color3, type StandardMaterial } from "@babylonjs/core";
 import { hooksRenderLoop } from "../controls/refresh.ts";
 import { COLORS } from "../config.ts";
 import { metalMaterial, woodMaterial } from "../wagon.ts";
+import { armsMaterial, handsMaterial, legsMaterial, torsoMaterial } from "../player_body.ts";
 import { railMaterial, sleeperMaterial, stops } from "../rails.ts";
 import { activeZone, limboZone } from "../paintings/zone.ts";
 import { setWeaponPaint } from "../weapon.ts";
@@ -11,7 +12,7 @@ import { unlockStop } from "./wagon_onRails.ts";
 /*
     Progression des couleurs : chaque tableau rend une couleur.
     La ramasser débloque l'arrêt suivant du wagon (le mur de brume recule), donne sa couleur au pistolet,
-    et colore une partie du wagon et des rails — progressivement, une fois revenu dans le couloir.
+    et colore une partie du wagon, des rails et du personnage — progressivement, une fois revenu dans le couloir.
  */
 
 /* TYPES */
@@ -27,6 +28,10 @@ const MATERIALS = new Map<string, StandardMaterial>([
     ["wagon.metal",   metalMaterial],
     ["rails.rail",    railMaterial],
     ["rails.sleeper", sleeperMaterial],
+    ["player.legs",   legsMaterial],
+    ["player.torso",  torsoMaterial],
+    ["player.arms",   armsMaterial],
+    ["player.hands",  handsMaterial],
 ]);
 // Couleurs ramassées (noms des tableaux), dans l'ordre
 export const collectedColors:string[] = [];

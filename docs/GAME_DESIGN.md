@@ -105,8 +105,11 @@ l'image s'estompe et laisse place à la scène 3D → contrôle rendu au joueur.
 
 ## Personnage
 
-Simple, peu de textures, qui ressemble à de la peinture. Caméra à la 3ᵉ personne derrière l'épaule
-(reprise du cours), qui se rapproche quand un mur est derrière le joueur.
+Forme humaine d'un **blanc immaculé**, **très fine**, sans visage ni sexe (une silhouette des limbes),
+construite et animée en code : marche, saut, respiration, bras tendu vers le pistolet.
+Comme le wagon, il **prend les couleurs des tableaux** : jambes vertes (Friedrich), buste bleu et bras jaunes
+(Van Gogh), mains rouges (Martin) ; la tête reste blanche.
+Caméra à la 3ᵉ personne derrière l'épaule (reprise du cours), qui se rapproche quand un mur est derrière le joueur.
 
 ## HUD
 

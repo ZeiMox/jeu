@@ -1,9 +1,10 @@
-import { type AbstractMesh, Mesh, MeshBuilder, Ray, Scalar, TransformNode, UniversalCamera, Vector3 } from "@babylonjs/core";
+import { type AbstractMesh, Mesh, Ray, Scalar, TransformNode, UniversalCamera, Vector3 } from "@babylonjs/core";
 import { scene } from "./base.ts";
 import { CONTROLS, PLAYER } from "./config.ts";
 import { hooksMouseMove } from "./controls/mouse.ts";
 import { hooksKeyboard, type Keys } from "./controls/keyboard.ts";
 import { hooksRenderLoop } from "./controls/refresh.ts";
+import { figureRoot, setFigureAlpha, setFigureMotion, setFigureVisible } from "./player_body.ts";
 
 /*
     Personnage contrôlé par le joueur et caméra à la 3ᵉ personne derrière l'épaule.
@@ -16,7 +17,7 @@ import { hooksRenderLoop } from "./controls/refresh.ts";
 // Configurations
 const { KEYS_FORWARD, KEYS_BACKWARD, KEYS_LEFT, KEYS_RIGHT, KEYS_JUMP, MOUSE_SENSITIVITY, PITCH_MIN, PITCH_MAX } = CONTROLS;
 const {
-    DIAMETER, HEIGHT, NOSE_POS, INITIAL_POS,
+    DIAMETER, HEIGHT, INITIAL_POS,
     MOVE_SPEED, JUMP_SPEED, GRAVITY, MAX_FALL_SPEED, GROUND_STICK, KNOCKBACK_DAMPING, MAX_DT, GROUND_PROBE, CEILING_RATIO, FALL_LIMIT_Y,
     CAM_DISTANCE, CAM_HEIGHT, CAM_MIN_Z, CAM_MIN_DISTANCE, CAM_WALL_MARGIN, CAM_RETURN_SPEED,
     CAM_HIDE_DISTANCE, BODY_HIDDEN_ALPHA
@@ -49,18 +50,9 @@ playerRoot.ellipsoid       = new Vector3(DIAMETER / 2, HEIGHT / 2, DIAMETER / 2)
 playerRoot.ellipsoidOffset = new Vector3(0, HEIGHT / 2, 0);
 playerRoot.isPickable      = false;
 
-/* GÉNÉRATION DU PERSONNAGE */
-// Corps
-export const playerBody = MeshBuilder.CreateCapsule("player.body", { radius:DIAMETER/2, height:HEIGHT }, scene);
-playerBody.position.y = HEIGHT / 2;
-playerBody.parent     = playerRoot;
-playerBody.isPickable = false;
-// Nez : indique la direction du regard
-const playerNose = MeshBuilder.CreateSphere("player.nose", { diameter:DIAMETER/4, segments:8 }, scene);
-playerNose.position.y = HEIGHT * NOSE_POS;
-playerNose.position.z = DIAMETER / 2;
-playerNose.parent     = playerRoot;
-playerNose.isPickable = false;
+/* PERSONNAGE */
+// Silhouette blanche et fine (player_body.ts), aux pieds du joueur
+figureRoot.parent = playerRoot;
 
 /* CAMÉRA */
 // Point de pivot pour regarder en haut / en bas, décalé sur l'épaule
@@ -134,7 +126,12 @@ function pivotCamera(event:PointerEvent):void {
 function updatePlayer(rawDt:number):void {
     // Pas de temps borné : après un ralentissement, on ne traverse pas les murs
     const dt = Math.min(rawDt, MAX_DT);
-    if( dt <= 0 || playerOnBoard ) return;
+    if( dt <= 0 ) return;
+    // Dans le wagon : immobile, debout
+    if( playerOnBoard ) {
+        setFigureMotion(0, 0, false);
+        return;
+    }
 
     // Horizontal : avance + strafe dans le repère du personnage, diagonale pas plus rapide
     const move = playerRoot.forward.scale(input.z).addInPlace(playerRoot.right.scale(input.x));
@@ -156,9 +153,10 @@ function updatePlayer(rawDt:number):void {
     knockback.scaleInPlace(Math.max(1 - KNOCKBACK_DAMPING * dt, 0));
 
     // Déplacement avec collisions (le moteur fait glisser le joueur le long des murs)
-    const startY = playerRoot.position.y;
+    const start  = playerRoot.position.clone();
     playerRoot.moveWithCollisions(move);
-    const movedY = playerRoot.position.y - startY;
+    const moved  = playerRoot.position.subtract(start);
+    const movedY = moved.y;
 
     // Plafond : en montée, si on a été arrêté, le saut s'arrête
     if( verticalSpeed > 0 && movedY < move.y * CEILING_RATIO ) verticalSpeed = 0;
@@ -168,6 +166,10 @@ function updatePlayer(rawDt:number):void {
         verticalSpeed = -GROUND_STICK;
         lastSafePosition.copyFrom(playerRoot.position);
     }
+
+    // La silhouette marche à la vitesse réellement parcourue (contre un mur, elle s'arrête)
+    moved.y = 0;
+    setFigureMotion(Vector3.Dot(moved, playerRoot.forward) / dt, Vector3.Dot(moved, playerRoot.right) / dt, !grounded);
 
     // Chute dans le vide : retour au dernier point sûr, pas de game over
     if( playerRoot.position.y < fallLimitY ) teleportPlayer(lastSafePosition);
@@ -197,9 +199,7 @@ function updateCamera(dt:number):void {
     playerCamera.rotation.copyFrom(cameraShake);
 
     // Caméra collée au personnage : il devient transparent pour ne pas boucher la vue
-    const alpha = camDistance < CAM_HIDE_DISTANCE ? BODY_HIDDEN_ALPHA : 1;
-    playerBody.visibility = alpha;
-    playerNose.visibility = alpha;
+    setFigureAlpha(camDistance < CAM_HIDE_DISTANCE ? BODY_HIDDEN_ALPHA : 1);
 }
 
 /* HOOKS */
@@ -253,8 +253,7 @@ export function setCameraDistance(distance:number | null):void {
 }
 // Affiche / cache le personnage (il « devient » un autre le temps d'un plan)
 export function setPlayerVisible(visible:boolean):void {
-    playerBody.isVisible = visible;
-    playerNose.isVisible = visible;
+    setFigureVisible(visible);
 }
 // Pousse le joueur (démon qui le touche) : vitesse horizontale amortie + petit bond
 export function pushPlayer(velocity:Vector3):void {

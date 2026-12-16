@@ -34,8 +34,7 @@ export const CONTROLS = {
 export const PLAYER = {
     // Morphologie
     DIAMETER    : .8,  // Largeur du personnage
-    HEIGHT      : 2.1, // Hauteur du personnage
-    NOSE_POS    : .65, // Position du nez, en ratio de la hauteur
+    HEIGHT      : 2.1, // Hauteur du personnage (collisions ; la silhouette est dans PLAYER_BODY)
     // Position initiale
     INITIAL_POS : new Vector3(0, 0, 0),
     // Déplacements
@@ -60,6 +59,63 @@ export const PLAYER = {
     CAM_RETURN_SPEED: 4,   // Vitesse de recul de la caméra quand le mur n'est plus là (unités / s)
     CAM_HIDE_DISTANCE: 1.2, // En dessous, le personnage devient transparent pour ne pas boucher la vue
     BODY_HIDDEN_ALPHA: .25, // Opacité du personnage quand la caméra est trop proche
+};
+
+/* SILHOUETTE DU PERSONNAGE */
+// Forme humaine très fine, sans visage ni sexe, d'un blanc immaculé ; articulée pour marcher et sauter.
+// Hauteurs depuis les pieds ; +Z = devant. Chaque partie a son matériau, coloré par les tableaux (COLORS).
+export const PLAYER_BODY = {
+    // Tête : ovale lisse, sans visage
+    HEAD_RADIUS   : .12,
+    HEAD_STRETCH  : 1.3,  // Allongement vertical
+    HEAD_Y        : 1.95,
+    NECK_RADIUS   : .035,
+    NECK_LENGTH   : .16,
+    // Buste : s'affine de la poitrine à la taille, aplati d'avant en arrière
+    CHEST_WIDTH   : .32,
+    WAIST_WIDTH   : .17,
+    TORSO_HEIGHT  : .52,
+    TORSO_DEPTH   : .55,  // Épaisseur relative (1 : rond)
+    SPINE_Y       : 1.1,  // Bas du buste (pivot du buste)
+    PELVIS_SIZE   : new Vector3(.22, .17, .15),
+    // Bras : longs et minces
+    SHOULDER_X    : .18,
+    SHOULDER_Y    : 1.6,
+    UPPER_ARM     : .4,
+    FOREARM       : .38,
+    ARM_RADIUS    : .032,
+    WRIST_RADIUS  : .02,
+    HAND_SIZE     : new Vector3(.045, .11, .025),
+    // Jambes
+    HIP_X         : .075,
+    HIP_Y         : 1.04,
+    THIGH         : .5,
+    SHIN          : .5,
+    THIGH_RADIUS  : .055,
+    ANKLE_RADIUS  : .025,
+    FOOT_SIZE     : new Vector3(.07, .04, .2),
+    TESSELLATION  : 12,
+    // Matériau : blanc immaculé, un peu lumineux
+    COLOR         : Color3.FromHexString("#fbfbf7"),
+    GLOW          : .35,  // Part de la couleur ajoutée en émissif : le blanc reste éclatant même à contre-jour
+    // Marche
+    STRIDE        : 2.2,  // Phase du pas par unité parcourue (radians)
+    LEG_SWING     : .6,   // Balancement des cuisses (radians)
+    KNEE_BEND     : 1,    // Pliure maximale du genou
+    ARM_SWING     : .45,  // Balancement des bras (opposé aux jambes)
+    ELBOW_BEND    : .3,   // Pliure des coudes en marchant
+    BOB           : .04,  // Rebond du corps à chaque pas
+    LEAN          : .08,  // Inclinaison du buste en marchant
+    BLEND_SPEED   : 8,    // Vitesse de passage d'une pose à l'autre (par seconde)
+    // Saut
+    AIR_THIGH     : -.7,  // Cuisses levées
+    AIR_KNEE      : 1.2,
+    AIR_ARMS      : .5,   // Bras écartés
+    // Repos : respiration
+    BREATH_SPEED  : 1.6,
+    BREATH        : .025,
+    // Pistolet : la main droite tient la crosse (décalage depuis WEAPON.HAND_POSITION)
+    GRIP_OFFSET   : new Vector3(0, -.2, -.1),
 };
 
 /* COULOIR DES LIMBES */
@@ -846,17 +902,21 @@ export const SHARD = {
 };
 
 /* PROGRESSION DES COULEURS */
-// Chaque tableau rend une couleur : PAINT = couleur du pistolet ; TARGETS = matériaux du wagon
-// et des rails qui se colorent (noms donnés dans game/color_progress.ts)
+// Chaque tableau rend une couleur : PAINT = couleur du pistolet ; TARGETS = matériaux du wagon,
+// des rails et du personnage qui se colorent (la tête reste blanche) (noms donnés dans game/color_progress.ts)
 export const COLORS = {
     LIST: [
         { NAME: "friedrich", PAINT: Color3.FromHexString("#4f9a3c"),
-          TARGETS: [{ MATERIAL: "wagon.wood",    COLOR: Color3.FromHexString("#5c9a46") }] },
+          TARGETS: [{ MATERIAL: "wagon.wood",    COLOR: Color3.FromHexString("#5c9a46") },
+                    { MATERIAL: "player.legs",   COLOR: Color3.FromHexString("#6a9a55") }] },
         { NAME: "vangogh",   PAINT: Color3.FromHexString("#f2c230"),
           TARGETS: [{ MATERIAL: "wagon.metal",   COLOR: Color3.FromHexString("#f2c230") },
-                    { MATERIAL: "rails.sleeper", COLOR: Color3.FromHexString("#2f5bb0") }] },
+                    { MATERIAL: "rails.sleeper", COLOR: Color3.FromHexString("#2f5bb0") },
+                    { MATERIAL: "player.torso",  COLOR: Color3.FromHexString("#3d62a8") },
+                    { MATERIAL: "player.arms",   COLOR: Color3.FromHexString("#e2bb48") }] },
         { NAME: "martin",    PAINT: Color3.FromHexString("#d0281c"),
-          TARGETS: [{ MATERIAL: "rails.rail",    COLOR: Color3.FromHexString("#c8281e") }] },
+          TARGETS: [{ MATERIAL: "rails.rail",    COLOR: Color3.FromHexString("#c8281e") },
+                    { MATERIAL: "player.hands",  COLOR: Color3.FromHexString("#b8322a") }] },
     ],
     LERP_TIME: 3, // Durée de la coloration, une fois revenu dans le couloir
 };

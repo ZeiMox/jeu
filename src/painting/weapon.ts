@@ -7,6 +7,7 @@ import { type Keys, hooksKeyboard } from "./controls/keyboard.ts";
 import { hooksMouseClick, hooksMouseWheel } from "./controls/mouse.ts";
 import { hooksRenderLoop } from "./controls/refresh.ts";
 import { arePlayerControlsEnabled, playerCamera, playerRoot } from "./player.ts";
+import { setFigureHolding } from "./player_body.ts";
 import { particlesTexture } from "./particles.ts";
 import { setCrosshair, setShotModes } from "./hud.ts";
 
@@ -229,6 +230,7 @@ export function equipWeapon():void {
     weaponRoot.parent = playerRoot;
     weaponRoot.position.copyFrom(HAND_POSITION);
     weaponRoot.rotation.setAll(0);
+    setFigureHolding(true);
     setCrosshair(true);
     showModes();
 }
