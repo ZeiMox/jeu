@@ -266,15 +266,17 @@ export const ZONES = {
                 { U: .37, LENGTH: 9,   STONES: 3 },
                 { U: .48, LENGTH: 2.6, STONES: 0 },
                 { U: .59, LENGTH: 7,   STONES: 2 },
-                { U: .70, LENGTH: 2.4, STONES: 0 },
-                { U: .79, LENGTH: 6.5, STONES: 2 }, // Plus haut, le flanc est trop plat : on tomberait dans une fosse
+                // Pas de trou entre u ≈ .64 et .74 : le sentier y traverse la surface de la mer de nuages
+                // (la caméra serait dans le blanc pendant le saut)
+                { U: .76, LENGTH: 2.4, STONES: 0 },
+                { U: .83, LENGTH: 6.5, STONES: 2 }, // Plus haut, le flanc est trop plat : on tomberait dans une fosse
             ],
             STONE_RADIUS: .95,
             STONE_RISE  : .3,    // Les pierres dépassent un peu du sentier (hauteur max)
             STONE_DEPTH : 7,     // Elles plongent dans le vide
             STONE_ZIGZAG: .35,   // Décalage alterné vers le flanc / vers le vide
             // Rochers sur le sentier : on les contourne (u, côté intérieur)
-            BOULDERS     : [.04, .12, .22, .33, .43, .54, .65, .75, .86, .93],
+            BOULDERS     : [.04, .12, .22, .33, .43, .54, .65, .71, .89, .94],
             BOULDER      : { RADIUS_TOP: .75, RADIUS_BOTTOM: .95, HEIGHT: 1.6, RISE: 1.1, OFFSET: .2 }, // OFFSET : depuis le flanc
             GROUND_COLOR : Color3.FromHexString("#6e6a4c"), // Dessus du sentier : terre et mousse
             TREES        : 45,  // Sapins au bord du sentier (hors des abords des trous et des rochers)
@@ -298,6 +300,16 @@ export const ZONES = {
             WEAPON_DISTANCE: 3.4,
             SHARD_OFFSET   : new Vector3(-1.3, 1.5, .4), // Éclat vert, à gauche du voyageur (repère du voyageur)
             PLAYER_BACK    : 2.4,  // Le joueur se retrouve derrière le voyageur, à cette distance
+            // Zone blanche sur le rocher en avancée : indique où aller (elle disparaît après le plan)
+            MARKER: {
+                RADIUS   : 1.25,
+                HEIGHT   : .04,   // Au-dessus du rocher
+                TEXTURE  : 128,
+                ALPHA_MIN: .75,   // Elle pulse doucement
+                ALPHA_MAX: 1,
+                PULSE    : 1.6,   // Battements (radians / s)
+                COLOR    : Color3.White(),
+            },
         },
         // Plan contemplatif : le joueur devient le voyageur du tableau, vu de dos
         CONTEMPLATION: {

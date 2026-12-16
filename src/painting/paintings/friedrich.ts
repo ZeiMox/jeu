@@ -541,6 +541,39 @@ travelerRoot.position.copyFrom(outcropTop);
 travelerRoot.rotation.y = VIEW_YAW;
 travelerRoot.setEnabled(false);
 
+/* ZONE BLANCHE DU SOMMET */
+// Disque lumineux aux bords doux sur le rocher en avancée : c'est là qu'il faut aller. Il pulse, puis disparaît après le plan.
+const { MARKER } = SUMMIT;
+const markerTexture = new DynamicTexture("friedrich.marker.texture", MARKER.TEXTURE, scene, true);
+const markerContext = markerTexture.getContext() as CanvasRenderingContext2D;
+const markerCenter = MARKER.TEXTURE / 2;
+const markerGradient = markerContext.createRadialGradient(markerCenter, markerCenter, 0, markerCenter, markerCenter, markerCenter);
+markerGradient.addColorStop(0, "rgba(255, 255, 255, 1)");
+markerGradient.addColorStop(.7, "rgba(255, 255, 255, 1)");
+markerGradient.addColorStop(1, "rgba(255, 255, 255, 0)");
+markerContext.fillStyle = markerGradient;
+markerContext.fillRect(0, 0, MARKER.TEXTURE, MARKER.TEXTURE);
+markerTexture.hasAlpha = true;
+markerTexture.update();
+const markerMaterial = new StandardMaterial("friedrich.marker.material", scene);
+markerMaterial.diffuseTexture             = markerTexture;
+markerMaterial.useAlphaFromDiffuseTexture = true;
+markerMaterial.emissiveColor   = MARKER.COLOR;
+markerMaterial.disableLighting = true;
+markerMaterial.fogEnabled      = false;
+const marker = MeshBuilder.CreateGround("friedrich.marker", { width:MARKER.RADIUS * 2, height:MARKER.RADIUS * 2 }, scene);
+marker.position.copyFrom(outcropTop).addInPlaceFromFloats(0, MARKER.HEIGHT, 0);
+marker.material   = markerMaterial;
+marker.isPickable = false;
+marker.parent     = root;
+let markerTime = 0;
+hooksRenderLoop.set('friedrich.marker', (dt:number) => {
+    if( activeZone !== friedrichZone ) return;
+    marker.setEnabled(!contemplated && !contemplating);
+    markerTime += dt;
+    markerMaterial.alpha = Scalar.Lerp(MARKER.ALPHA_MIN, MARKER.ALPHA_MAX, (Math.sin(markerTime * MARKER.PULSE) + 1) / 2);
+});
+
 /* ÉCLAT VERT */
 // À côté du voyageur, une fois le plan vu
 const shardOffset = Vector3.TransformCoordinates(SUMMIT.SHARD_OFFSET, Matrix.RotationY(VIEW_YAW));
