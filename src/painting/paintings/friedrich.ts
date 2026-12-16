@@ -36,7 +36,7 @@ const {
     MOUNTAIN, PATH, SUMMIT, CONTEMPLATION, FOG_LEVELS, RIDGES_MIN_Y, WIND,
     ROCK, DECOR_ROCKS, TREE, TUTORIAL,
     CLOUDS_Y, CLOUDS_FLOOR_Y, CLOUDS_SIZE, CLOUDS_COLOR, CLOUDS_GLOW, CLOUD_LAYERS, CLOUD_TEXTURE, CLOUD_BLOBS, CLOUD_COLOR,
-    PUFF_CAPACITY, PUFF_RATE, PUFF_AREA, PUFF_COLOR, PUFF_SIZE_MIN, PUFF_SIZE_MAX, PUFF_LIFE_MIN, PUFF_LIFE_MAX, PUFF_DRIFT, PUFF_PREWARM_CYCLES, PUFF_PREWARM_STEP,
+    PUFF_CAPACITY, PUFF_RATE, PUFF_AREA, PUFF_BELOW, PUFF_COLOR, PUFF_SIZE_MIN, PUFF_SIZE_MAX, PUFF_LIFE_MIN, PUFF_LIFE_MAX, PUFF_DRIFT, PUFF_PREWARM_CYCLES, PUFF_PREWARM_STEP,
     SKY, RIDGES, RIDGE_SEGMENTS, SEED
 } = FRIEDRICH;
 const { FLOAT_HEIGHT, PICKUP_DISTANCE, PICKUP_HEIGHT_DIFF, PRIORITY } = WEAPON;
@@ -363,10 +363,11 @@ puffs.gravity      = Vector3.Zero();
 puffs.blendMode    = ParticleSystem.BLENDMODE_STANDARD;
 puffs.preWarmCycles     = PUFF_PREWARM_CYCLES;
 puffs.preWarmStepOffset = PUFF_PREWARM_STEP;
-// Place l'émetteur des bouffées : autour du joueur, jamais au-dessus de la mer de nuages
+// Place l'émetteur des bouffées : autour du joueur mais en contrebas (elles ne bouchent jamais la vue),
+// jamais au-dessus de la mer de nuages
 function placePuffEmitter():void {
     const player = getPlayerPosition();
-    puffEmitter.set(player.x, Math.min(player.y, root.position.y + CLOUDS_Y), player.z);
+    puffEmitter.set(player.x, Math.min(player.y - PUFF_BELOW, root.position.y + CLOUDS_Y), player.z);
 }
 
 /* CIEL */
@@ -564,8 +565,9 @@ interactions.set('weapon.pickup', {
 });
 
 /* ARRIVÉE ET PORTAIL */
-// Arrivée au début du sentier, face à la montée. Le portail de sortie est juste derrière,
-// puis il apparaît au sommet une fois le plan contemplatif vu (pas besoin de redescendre).
+// Arrivée au début du sentier, face à la montée. Pas de sortie avant d'avoir atteint le sommet :
+// le portail n'apparaît qu'après le plan contemplatif, sur le plateau (pas besoin de redescendre).
+// Si l'on revient dans le tableau une fois l'épreuve faite, il attend au départ.
 const startForward = pathForward(0);
 friedrichZone.spawn    = root.position.add(pathPoint(0, PATH_MIDDLE));
 friedrichZone.spawnYaw = Math.atan2(startForward.x, startForward.z);
@@ -580,17 +582,26 @@ function placePortalAtSummit():void {
     portal.position.copyFrom(summitPoint(SUMMIT.PORTAL_ANGLE, SUMMIT.PORTAL_DISTANCE));
     portal.rotation.y = SUMMIT.VIEW_ANGLE + SUMMIT.PORTAL_ANGLE; // Son -Z regarde le centre du plateau
 }
-placePortalAtStart();
+portal.setEnabled(false);
 
 /* CHUTE */
 // Le dernier point sûr est sur le sentier : tomber plus bas y ramène (jamais un tour plus bas)
 const checkpoint = Vector3.Zero();
-hooksRenderLoop.set('friedrich.checkpoint', () => {
+let lastCheckY = 0;
+let stuckTime  = 0;
+hooksRenderLoop.set('friedrich.checkpoint', (dt:number) => {
     if( activeZone !== friedrichZone || contemplating ) return;
     const player = getPlayerPosition();
     const drop = checkpoint.y - player.y;
-    // Chute dans le vide, ou au fond d'un trou (là où le flanc est assez plat pour s'y poser)
-    if( drop > PATH.FALL_DROP || (isPlayerGrounded() && drop > PATH.PIT_DROP) ) teleportPlayer(checkpoint);
+    // Coincé en l'air sous le sentier (entre une pierre et le flanc) : ni au sol, ni en train de tomber
+    const stuck = !isPlayerGrounded() && drop > PATH.STUCK_DROP && Math.abs(player.y - lastCheckY) < PATH.STUCK_MOVE * dt;
+    stuckTime = stuck ? stuckTime + dt : 0;
+    lastCheckY = player.y;
+    // Chute dans le vide, au fond d'un trou (là où le flanc est assez plat pour s'y poser), ou coincé
+    if( drop > PATH.FALL_DROP || (isPlayerGrounded() && drop > PATH.PIT_DROP) || stuckTime > PATH.STUCK_TIME ) {
+        teleportPlayer(checkpoint);
+        stuckTime = 0;
+    }
     else if( isPlayerGrounded() && drop < 1 ) checkpoint.copyFrom(player);
 });
 
@@ -626,6 +637,7 @@ function swapBack():void {
     contemplated = true;
     weaponRoot.setEnabled(true);
     placePortalAtSummit();
+    portal.setEnabled(true);
 }
 hooksRenderLoop.set('friedrich.contemplation', (dt:number) => {
     if( activeZone !== friedrichZone ) return;
@@ -681,6 +693,7 @@ friedrichZone.onEnter.push(() => {
     checkpoint.copyFrom(friedrichZone.spawn);
     lastPlayerPosition.copyFrom(friedrichZone.spawn);
     placePortalAtStart();
+    portal.setEnabled(contemplated);
     placePuffEmitter();
     puffs.start();
     streaks.start();

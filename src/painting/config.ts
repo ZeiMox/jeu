@@ -272,7 +272,7 @@ export const ZONES = {
             STONE_RADIUS: .95,
             STONE_RISE  : .3,    // Les pierres dépassent un peu du sentier (hauteur max)
             STONE_DEPTH : 7,     // Elles plongent dans le vide
-            STONE_ZIGZAG: .6,    // Décalage alterné vers le flanc / vers le vide
+            STONE_ZIGZAG: .35,   // Décalage alterné vers le flanc / vers le vide
             // Rochers sur le sentier : on les contourne (u, côté intérieur)
             BOULDERS     : [.04, .12, .22, .33, .43, .54, .65, .75, .86, .93],
             BOULDER      : { RADIUS_TOP: .75, RADIUS_BOTTOM: .95, HEIGHT: 1.6, RISE: 1.1, OFFSET: .2 }, // OFFSET : depuis le flanc
@@ -280,7 +280,10 @@ export const ZONES = {
             TREES        : 45,  // Sapins au bord du sentier (hors des abords des trous et des rochers)
             TREE_CLEAR   : 3.5, // Distance minimale à un trou, un rocher ou au départ
             FALL_DROP    : 4,    // Tomber plus bas que ça sous le dernier point sûr du sentier → on y revient
-            PIT_DROP     : 1.5,  // Ou se retrouver au sol aussi bas (fond d'un trou) → on y revient aussi
+            PIT_DROP     : 1,    // Ou se retrouver au sol aussi bas (fond d'un trou) → on y revient aussi
+            STUCK_DROP   : .4,   // Ou rester coincé en l'air plus bas que ça (entre une pierre et le flanc)…
+            STUCK_MOVE   : .5,   // … sans bouger verticalement (unités / s)…
+            STUCK_TIME   : .4,   // … pendant ce temps (s)
         },
         // Sommet : un rocher en avancée sur le bord du plateau, d'où l'on contemple la mer de nuages
         SUMMIT: {
@@ -422,6 +425,7 @@ export const ZONES = {
         PUFF_CAPACITY : 300,
         PUFF_RATE     : 40,
         PUFF_AREA     : new Vector3(32, 4, 32), // Demi-taille de la zone d'émission, autour du joueur
+        PUFF_BELOW    : 12,   // Les bouffées restent en contrebas du joueur (sinon elles bouchent la vue)
         PUFF_COLOR    : new Color4(1, 1, 1, .5),
         PUFF_SIZE_MIN : 6,
         PUFF_SIZE_MAX : 14,

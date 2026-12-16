@@ -158,11 +158,11 @@ for( const [name, root] of frameRoots ) {
         action     : () => enterPainting(name),
     });
 }
-// Sortir : par le portail de la zone active
+// Sortir : par le portail de la zone active (s'il est affiché : un tableau peut le cacher jusqu'à la fin de son épreuve)
 interactions.set('painting.exit', {
     label      : "Sortir du tableau",
     priority   : PRIORITY,
-    getDistance: () => activeZone.exit ? getApproachDistance(activeZone.exit.getAbsolutePosition(), getFront(activeZone.exit)) : null,
+    getDistance: () => activeZone.exit?.isEnabled() ? getApproachDistance(activeZone.exit.getAbsolutePosition(), getFront(activeZone.exit)) : null,
     action     : exitPainting,
 });
 
