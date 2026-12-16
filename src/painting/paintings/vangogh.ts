@@ -3,11 +3,11 @@ import {
     Vector3, VertexBuffer, VertexData
 } from "@babylonjs/core";
 import { scene } from "../base.ts";
-import { ZONES } from "../config.ts";
+import { DEBUG, ZONES } from "../config.ts";
 import { hooksRenderLoop } from "../controls/refresh.ts";
 import { hasColor } from "../game/color_progress.ts";
 import { hudMessages } from "../hud.ts";
-import { type Shot, isWeaponEquipped, setWeaponModes } from "../weapon.ts";
+import { type Shot, equipWeapon, isWeaponEquipped, setWeaponModes, weaponRoot } from "../weapon.ts";
 import { createColorShard } from "./color_shard.ts";
 import { createSwirlSky } from "./swirl_sky.ts";
 import { activeZone, createRandom, createZone, createZoneMaterial } from "./zone.ts";
@@ -592,6 +592,11 @@ vangoghZone.onEnter.push(() => {
     introTime = 0;
     alive     = 1;
     groundDirty = true;
+    // Test : on arrive ici sans être passé par Friedrich, le pistolet est donné
+    if( DEBUG.GIVE_WEAPON && !isWeaponEquipped() ) {
+        weaponRoot.setEnabled(true);
+        equipWeapon();
+    }
     setWeaponModes(true);
 });
 vangoghZone.onExit.push(() => setWeaponModes(false));

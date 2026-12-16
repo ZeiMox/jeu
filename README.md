@@ -36,8 +36,9 @@ clic gauche : tirer de la peinture, tirer le levier · 1 / 2 / 3 ou molette : mo
 3. **Van Gogh** : le tableau vivant se fige ; lui redonner vie au pistolet, librement (1 / 2 / 3 ou molette :
    tourbillon, étoile, couleur), dans le ciel, sur les maisons, le cyprès, le sol. Après 2 minutes, l'éclat
    jaune apparaît près du cadre : on part quand on veut.
-4. **Martin** : depuis le chemin de pierres, abattre les démons qui gardent le palais (trois tirs chacun),
-   puis ramasser l'éclat rouge. Tomber dans la lave ramène sur la dernière pierre.
+4. **Martin** : fuir l'enfer en gravissant le palais par ses escaliers de colonnes, avant que la lave qui
+   monte ne rattrape le joueur (sinon retour au dernier palier). Repousser les diablotins au pistolet (deux tirs).
+   Satan, géant, montre le sommet : l'éclat rouge et le cadre de sortie y attendent, sous les éclairs.
 5. **Fin** : le wagon va jusqu'au bout du couloir. Cliquer sur le levier ouvre la porte ; la franchir.
 
 Chaque couleur ramassée colore le wagon et les rails, et débloque l'arrêt suivant (le mur de brume recule).
@@ -50,7 +51,7 @@ Chaque couleur ramassée colore le wagon et les rails, et débloque l'arrêt sui
 | Levier cliquable et animé → porte | `lever.ts`, `door.ts`, `game/lever_controls.ts` |
 | Rail : notre `Path3D` + `ExtrudeShape` | `rails.ts` (courbes, montée, descente au puits, looping) |
 | Wagon fluide, monter / descendre | `wagon.ts`, `game/wagon_onRails.ts`, `game/wagon_board.ts` |
-| Systèmes de particules | brume (`particles.ts`, `mist_wall.ts`), nuages, braises, fumée, éclaboussures, mort des démons |
+| Systèmes de particules | brume (`particles.ts`, `mist_wall.ts`), nuages, braises, fumée, éclaboussures, mort des diablotins |
 | ≥ 2 sources de lumière | spots des cadres, lumière du fond, lanterne du wagon, puits, lumières de chaque tableau |
 | GLB importé et animé | baleines et papillons du couloir (`corridor/whales.ts`, `corridor/butterflies.ts`) |
 | Interactions autres que le levier | wagon, entrée / sortie des tableaux, ramassage, tir au pistolet (3 modes pour ranimer La Nuit étoilée, démons) |

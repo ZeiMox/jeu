@@ -15,7 +15,7 @@ Après le 3ᵉ tableau, un **levier** ouvre la **porte** derrière laquelle se t
 Tableaux, dans cet ordre :
 1. *Le Voyageur contemplant une mer de nuages* (Friedrich) → **vert**. Tutoriel : ascension d'une montagne dans la mer de nuages, rafales de vent, plan du voyageur au sommet, pistolet à peinture.
 2. *La Nuit étoilée* (Van Gogh) → **jaune/bleu**. Atelier libre : le tableau vivant se fige en toile écrue ; le pistolet (modes tourbillon / étoile / couleur) lui redonne vie où l'on tire. Sortie au choix après 2 min.
-3. *Pandémonium* (John Martin) → **rouge**. Abattre les démons devant le palais.
+3. *Pandémonium* (John Martin) → **rouge**. Fuir l'enfer : gravir le palais par des escaliers de colonnes, la lave qui monte aux trousses, diablotins à repousser au pistolet, Satan géant en phare. Sortie au sommet, sous les éclairs.
 
 ## Dépôt Git
 
@@ -103,7 +103,7 @@ src/
       wagon_onRails.ts    déplacement, arrêts devant les tableaux, limite de progression
       painting_enter.ts   entrée / sortie des tableaux (fondu « Link Click »)
       color_progress.ts   couleur ramassée → wagon/rails colorés → arrêt suivant débloqué
-      weapon_hits.ts      impacts : décor et ciel à ranimer (Van Gogh), démons (Martin)
+      weapon_hits.ts      impacts : décor et ciel à ranimer (Van Gogh), diablotins (Martin)
       lever_controls.ts   clic levier → animation → porte
       ending.ts           avance vers la lumière, fondu au blanc, écran titre
 ```

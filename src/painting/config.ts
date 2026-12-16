@@ -11,6 +11,7 @@ export const DEBUG = {
     INSPECTOR       : false, // Inspector Babylon intégré à la page (lourd, capte les clics)
     AXES_SIZE       : 1,     // Longueur des axes du repère
     UNLOCK_ALL_STOPS: false, // Tous les arrêts du wagon débloqués dès le départ (pour tester)
+    GIVE_WEAPON     : false, // Pistolet donné en entrant dans un tableau sans l'avoir (pour tester)
     SKIP_TITLE      : false, // Pas d'écran titre au lancement (pour tester)
 };
 
@@ -626,54 +627,89 @@ export const ZONES = {
     MARTIN: {
         NAME     : "martin",
         OFFSET   : new Vector3(3000, 0, 0),
-        SPAWN    : new Vector3(0, 0, -3),
+        SPAWN    : new Vector3(9, 0, -16),   // Au pied du palais, devant le premier escalier de colonnes
         SPAWN_YAW: 0,
-        EXIT     : new Vector3(0, 0, -8.5),
-        EXIT_YAW : Math.PI,
-        FALL_LIMIT_Y: -.5,  // Les pieds dans la lave → retour à la dernière pierre
+        EXIT     : new Vector3(0, 35, 37),  // Sur le toit du palais (dernier étage), face à l'arrivée
+        EXIT_YAW : 0,
+        FALL_LIMIT_Y: -20,  // Filet de sécurité ; la lave est gérée à part (retour au dernier palier)
         ATMOSPHERE: {
             FOG_COLOR        : Color3.FromHexString("#2a0a06"),
-            FOG_DENSITY      : .022,
+            FOG_DENSITY      : .012,
             AMBIENT_SKY      : Color3.FromHexString("#ff7a50"),
             AMBIENT_GROUND   : Color3.FromHexString("#300806"),
-            AMBIENT_INTENSITY: .45,
+            AMBIENT_INTENSITY: .5,
         },
-        SUN_DIRECTION: new Vector3(0, -1, .4),
+        SUN_DIRECTION: new Vector3(.3, -1, .5),
         SUN_COLOR    : Color3.FromHexString("#ff9060"),
-        SUN_INTENSITY: .35,
-        // Lave : plan lumineux qui pulse et coule, sous le niveau des pierres
-        LAVA_Y       : -.8,
-        LAVA_SIZE    : 300,
+        SUN_INTENSITY: .4,
+        // Caméra rapprochée, presque à l'épaule (plus proche d'un jeu de tir)
+        CAM_DISTANCE : 2.2,
+        // Palais : étages en gradins, chacun en retrait du précédent ; le toit de chacun est une terrasse.
+        // On monte d'une terrasse à l'autre par un escalier de colonnes dressé contre la façade de l'étage suivant,
+        // en zigzag (une fois au bout droit, une fois au bout gauche). Le parvis est la terrasse 0.
+        PALACE: {
+            STOREY_HEIGHT : 7,
+            FRONT_Z       : 4,     // Façade du premier étage
+            TERRACE_DEPTH : 6,     // Retrait d'un étage sur le précédent (profondeur d'une terrasse)
+            WIDTHS        : [46, 40, 34, 28, 22], // Largeur de chaque étage (il y a autant d'étages que de largeurs)
+            BACK_Z        : 42,    // Arrière du palais
+            BASE_Y        : -14,   // Fondations, sous la lave
+            COLOR         : Color3.FromHexString("#6e4a3a"),
+            GLOW          : Color3.FromHexString("#1c0703"),
+            // Façades : pilastres, corniche, baies qui rougeoient de l'intérieur
+            PILASTER_RADIUS : .55,
+            PILASTER_SPACING: 3.4,
+            PILASTER_OUT    : .3,    // Saillie devant la façade
+            CORNICE_HEIGHT  : .5,
+            CORNICE_OVERHANG: .5,
+            BAY_WIDTH       : 1.5,
+            BAY_HEIGHT      : 3.6,
+            BAY_GLOW        : new Color3(1.6, .55, .12),
+            BAY_PULSE       : .25,
+            BAY_PULSE_SPEED : 1.7,
+        },
+        // Parvis au pied du palais (terrasse 0), au-dessus de la lave au départ
+        PLAZA: { DEPTH: 24, MARGIN: 5, THICKNESS: 6 },
+        // Escaliers de colonnes : une colonne par marche, chapiteau doré qui montre le chemin
+        STAIR: {
+            STEP       : 1,      // Hauteur d'une marche (le saut monte d'environ 1,4)
+            SPACING_MIN: 2.4,    // Entre deux colonnes
+            SPACING_MAX: 2.9,
+            RADIUS     : .7,
+            CAP_SIZE   : 1.7,    // Chapiteau carré : il facilite l'atterrissage
+            CAP_HEIGHT : .3,
+            INSET      : 1.5,    // Distance entre la façade et l'axe des colonnes
+            END_MARGIN : 2,      // Distance entre le bout de l'étage et la première colonne
+            CAP_COLOR  : Color3.FromHexString("#b8863c"),
+            CAP_GLOW   : Color3.FromHexString("#5a2a06"),
+        },
+        // Lave qui monte : elle démarre après l'intro, monte régulièrement, rattrape le joueur s'il traîne trop.
+        // La toucher ramène au dernier palier atteint et la fait redescendre un peu sous lui.
+        LAVA_RISE: {
+            START_Y   : -2.5,
+            DELAY     : 9,     // Avant qu'elle ne commence à monter (s)
+            SPEED     : .28,   // Montée (unités / s)
+            CATCH_UP  : .12,   // Accélération par unité d'écart au-delà de MAX_GAP
+            MAX_GAP   : 12,    // Écart toléré sous les pieds du joueur
+            STOP_BELOW: 2.5,   // Elle s'arrête sous le toit du palais
+            TOUCH     : .15,   // Pieds à moins de ça au-dessus de la lave : brûlé
+            RESPAWN_GAP: 7,    // Après un retour, la lave repart de ça sous le palier
+            WARN_GAP  : 4,     // En dessous, message d'alerte
+            LIGHT_COLOR: Color3.FromHexString("#ff5a1a"),
+            LIGHT_HEIGHT: 3,   // Lumière de la lave, sous le joueur
+            LIGHT_INTENSITY: .8,
+            LIGHT_RANGE: 12,
+        },
+        INTRO_TIME   : 4.5,   // Titre du tableau (s)
+        BURNED_TIME  : 2.5,   // Message après un retour (s)
+        SHARD_POSITION: new Vector3(3.2, 36.3, 35),  // Éclat rouge, sur le toit, près du cadre
+        // Lave : plan lumineux qui pulse et coule
+        LAVA_SIZE    : 400,
         LAVA_PULSE   : .25,   // Amplitude de la pulsation de la lumière de la lave
         LAVA_PULSE_SPEED: 1.3,
-        // Chemin : plateforme d'arrivée puis pierres jusqu'à la terrasse du palais (x, z, rayon)
-        STONES: [
-            { X: 0,   Z: -4,   RADIUS: 5   },
-            { X: 1.5, Z: 3.5,  RADIUS: 1.5 },
-            { X: -1,  Z: 7.5,  RADIUS: 1.5 },
-            { X: 1,   Z: 11.5, RADIUS: 1.5 },
-            { X: -.5, Z: 15.5, RADIUS: 1.5 },
-        ],
-        STONE_DEPTH : 3,
-        STONE_SIDES : 8,
         ROCK_COLOR  : Color3.FromHexString("#2a1a16"),
-        // Palais : terrasse, colonnade, entablement, mur du fond, toit
-        TERRACE_Z_MIN : 19,
-        TERRACE_Z_MAX : 37,
-        TERRACE_WIDTH : 30,
-        TERRACE_DEPTH : 3,
-        COLUMN_Z      : 22,
-        COLUMN_COUNT  : 8,    // Nombre pair : une travée libre au centre, face au chemin
-        COLUMN_SPACING: 3,
-        COLUMN_RADIUS : .6,
-        COLUMN_HEIGHT : 9,
-        ENTABLATURE_HEIGHT: 1.2,
-        BACK_WALL_Z   : 34,
-        PALACE_COLOR  : Color3.FromHexString("#6e4a3a"),
-        PALACE_GLOW   : Color3.FromHexString("#2a0c04"),
-        SHARD_POSITION: new Vector3(0, 1.3, 28),  // Éclat rouge, sous la colonnade
-        // Torches devant le palais (vraies lumières qui vacillent)
-        TORCH_POSITIONS: [new Vector3(-4.5, 0, 20.5), new Vector3(4.5, 0, 20.5)],
+        // Torches sur le parvis (vraies lumières qui vacillent)
+        TORCH_POSITIONS: [new Vector3(-6, 0, -10), new Vector3(6, 0, -10)],
         TORCH_HEIGHT   : 2.4,
         TORCH_POST_SIZE: .2,
         TORCH_FLAME_SIZE: .45,
@@ -683,88 +719,111 @@ export const ZONES = {
         TORCH_RANGE    : 14,
         TORCH_FLICKER  : .35,
         TORCH_FLICKER_SPEED: 11,
-        // Rochers dans la lave
-        ROCK_COUNT    : 16,
-        ROCK_RING_MIN : 9,
-        ROCK_RING_MAX : 40,
-        ROCK_SIZE_MIN : 1,
-        ROCK_SIZE_MAX : 4,
-        ROCK_CLEARANCE: 4,   // Loin du chemin
-        // Braises qui montent de la lave
+        // Rochers dans la lave, autour du palais
+        ROCK_COUNT    : 24,
+        ROCK_RING_MIN : 35,
+        ROCK_RING_MAX : 90,
+        ROCK_SIZE_MIN : 2,
+        ROCK_SIZE_MAX : 7,
+        // Braises qui montent de la lave, autour du joueur
         EMBER_CAPACITY: 400,
-        EMBER_RATE    : 60,
-        EMBER_AREA    : 30,
+        EMBER_RATE    : 70,
+        EMBER_AREA    : 25,
         EMBER_COLOR   : new Color4(1, .55, .15, 1),
         EMBER_SIZE_MIN: .08,
         EMBER_SIZE_MAX: .25,
         EMBER_LIFE_MIN: 3,
         EMBER_LIFE_MAX: 6,
-        EMBER_SPEED   : new Vector3(.3, 1.2, .3),
+        EMBER_SPEED   : new Vector3(.3, 1.6, .3),
         // Lave v2 : croûte craquelée (cellules) dessinée dans un canvas ; la couche lumineuse glisse sous la croûte
         LAVA_TEXTURE   : 256,
         LAVA_CELLS     : 22,
-        LAVA_TILES     : 28,      // Répétitions de la texture sur le plan
+        LAVA_TILES     : 37,      // Répétitions de la texture sur le plan
         LAVA_VEIN_WIDTH: .09,     // Largeur des veines lumineuses (part de la taille d'une cellule)
         LAVA_CRUST     : "#2a0703",
         LAVA_HOT       : "#ff4a08",
         LAVA_VEIN      : "#ffc04a",
         LAVA_FLOW      : new Vector2(.004, .012),   // Défilement de la couche lumineuse (tuiles/s)
         LAVA_CRUST_FLOW: new Vector2(-.002, .005),  // Défilement de la croûte
-        // Fumée sombre qui monte lentement au loin
+        // Fumée sombre qui monte lentement de la lave
         SMOKE_CAPACITY: 120,
         SMOKE_RATE    : 8,
-        SMOKE_AREA    : 45,
+        SMOKE_AREA    : 60,
         SMOKE_COLOR   : new Color4(.13, .06, .05, .45),
-        SMOKE_SIZE_MIN: 4,
-        SMOKE_SIZE_MAX: 9,
+        SMOKE_SIZE_MIN: 5,
+        SMOKE_SIZE_MAX: 11,
         SMOKE_LIFE_MIN: 8,
         SMOKE_LIFE_MAX: 14,
-        SMOKE_SPEED   : new Vector3(.3, .8, .3),
-        // Éclairs : à intervalle aléatoire, un éclair zèbre le ciel, une lumière flashe et le brouillard s'éclaire
+        SMOKE_SPEED   : new Vector3(.3, .9, .3),
+        // Éclairs, au sommet seulement : un éclair frappe autour du toit, une lumière flashe et le brouillard s'éclaire
         LIGHTNING: {
-            DELAY_MIN: 4,
-            DELAY_MAX: 9,
+            DELAY_MIN: 1.5,
+            DELAY_MAX: 4,
             DURATION : .45,
             FLICKERS : 3,     // Clignotements pendant un éclair
             COLOR    : new Color3(2.4, 2.1, 3),
             LIGHT_COLOR: Color3.FromHexString("#d8c8ff"),
             INTENSITY: 2.2,
             FOG_FLASH: new Color3(.35, .22, .3),  // Ajouté à la couleur du brouillard pendant le flash
-            DISTANCE : 120,
-            HEIGHT   : 75,
-            ARC      : 1.3,   // Demi-angle (rad) de part et d'autre de +Z
+            DISTANCE_MIN: 28,  // Autour du toit
+            DISTANCE_MAX: 55,
+            HEIGHT   : 70,
             SEGMENTS : 14,
-            JITTER   : 7,
+            JITTER   : 6,
             RADIUS   : .45,
             BOLTS    : 3,     // Formes différentes
+            START_BELOW: 6,   // Ils commencent quand le joueur est à moins de ça sous le toit
         },
-        // Démons : ils gardent l'éclat sous la colonnade, foncent sur le joueur quand il monte sur la terrasse,
-        // le repoussent au contact ; trois tirs de peinture les abattent
+        // Satan : silhouette géante derrière le palais, de dos, bras levés comme dans le tableau ; un phare
+        // dans un halo rouge, un peu trouble, voilé de brume
+        SATAN: {
+            POSITION : new Vector3(0, 42, 150), // Pieds, perdus dans la brume : il domine le palais
+            HEIGHT   : 100,
+            COLOR    : Color3.FromHexString("#0b0303"),
+            ALPHA    : .9,
+            BLUR_SCALE: 1.035,  // Double un peu plus grand et transparent : contour trouble
+            BLUR_ALPHA: .25,
+            HALO_COLOR: new Color3(1.5, .38, .08),
+            HALO_SIZE : 1.7,    // Par rapport à la hauteur
+            HALO_PULSE: .12,
+            HALO_TEXTURE: 256,
+            MIST_COUNT: 16,     // Voiles de brume autour de lui
+            MIST_SIZE_MIN: 25,
+            MIST_SIZE_MAX: 50,
+            MIST_COLOR: new Color3(.35, .12, .08),
+            MIST_ALPHA: .35,
+            MIST_DRIFT: 6,      // Amplitude de la dérive (unités)
+            MIST_SPEED: .1,     // Vitesse de la dérive (rad / s)
+            SWAY      : .015,   // Léger balancement (rad)
+            SWAY_SPEED: .25,
+        },
+        // Diablotins : sur chaque terrasse et au sommet ; ils foncent sur le joueur qui passe près d'eux,
+        // le repoussent au contact ; deux tirs de peinture les abattent
         DEMON: {
-            COUNT      : 4,
-            HITS       : 3,
-            HOME_CENTER: new Vector3(0, 3.2, 18.5),  // Devant la colonnade : on peut les viser depuis le chemin
-            HOME_RADIUS: 7,
+            HITS       : 2,
+            PER_TERRACE: 1,
+            ROOF_COUNT : 2,      // Au sommet, autour du cadre
+            HOVER      : 2.6,    // Hauteur au-dessus de la terrasse
             BOB        : .6,
             BOB_SPEED  : 1.3,
-            AGGRO_CENTER: new Vector3(0, 1, 27),  // Centre de la terrasse
-            AGGRO      : 8.5,   // Ils attaquent quand le joueur est à moins de cette distance de AGGRO_CENTER (sur la terrasse)
-            SPEED      : 3.2,
-            TOUCH      : 1.2,   // Distance de contact
-            PUSH       : 6,     // Poussée horizontale donnée au joueur
-            PUSH_UP    : 3,
-            COOLDOWN   : 1.8,   // Repli après un contact (s)
-            HIT_PULSE  : .2,    // Gonflement bref quand il est touché (s)
+            AGGRO      : 9,      // Distance d'attaque depuis sa place
+            LEASH      : 14,     // Il ne s'éloigne pas plus de sa place
+            SPEED      : 3.4,
+            TOUCH      : 1,      // Distance de contact
+            PUSH       : 4,      // Poussée horizontale donnée au joueur
+            PUSH_UP    : 2.5,
+            COOLDOWN   : 1.8,    // Repli après un contact (s)
+            HIT_PULSE  : .2,     // Gonflement bref quand il est touché (s)
             DEATH_TIME : .7,
-            FLAP_SPEED : 9,
+            FLAP_SPEED : 11,
             FLAP_ANGLE : .6,
             BODY_COLOR : Color3.FromHexString("#1c0806"),
             BODY_GLOW  : Color3.FromHexString("#6a1606"),
             WING_COLOR : Color3.FromHexString("#3a0c08"),
-            SIZE       : 1.5,   // Échelle des démons
+            SIZE       : .9,     // Échelle des diablotins
             HORN_COLOR : Color3.FromHexString("#5a463a"),
             EYE_GLOW   : new Color3(3, .7, .1),
-            BURST      : 80,     // Particules quand il meurt
+            BURST      : 60,     // Particules quand il meurt
             BURST_COLOR: new Color4(1, .25, .05, 1),
         },
         SEED          : 31,

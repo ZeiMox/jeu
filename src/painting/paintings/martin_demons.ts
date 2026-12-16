@@ -9,11 +9,11 @@ import { getPlayerPosition, pushPlayer } from "../player.ts";
 import { createRandom, createZoneMaterial } from "./zone.ts";
 
 /*
-    Démons du Pandémonium : ils gardent l'éclat rouge sous la colonnade du palais.
-    Corps sombre, cornes, yeux de braise, ailes de chauve-souris qui battent. Ils flottent devant la colonnade ;
-    quand le joueur monte sur la terrasse, ils foncent sur lui et le repoussent au contact (pas de points de vie),
-    puis se replient un instant. Trois tirs de peinture abattent un démon : il se recroqueville et tombe en braises.
-    Le root est rattaché à la zone de Martin (paintings/martin.ts) : positions locales à la zone.
+    Diablotins du Pandémonium : ils guettent sur les terrasses du palais, le long de l'ascension.
+    Corps sombre, cornes, yeux de braise, ailes de chauve-souris qui battent. Ils flottent à leur place ;
+    quand le joueur passe près d'eux, ils foncent sur lui et le repoussent au contact (pas de points de vie),
+    puis se replient un instant. Deux tirs de peinture abattent un diablotin : il se recroqueville et tombe en braises.
+    Le root est rattaché à la zone de Martin (paintings/martin.ts), qui les place avec addDemon : positions locales.
  */
 
 /* TYPES */
@@ -27,15 +27,18 @@ type Demon = {
     cooldown: number,   // Repli après un contact
     pulse   : number,   // Gonflement après un tir
     dying   : number,   // Temps depuis la mort (-1 : vivant)
+    attacking: boolean, // Il fonce sur le joueur
 };
 
 /* VARIABLES */
 // Configurations
 const {
-    COUNT, HITS, HOME_CENTER, HOME_RADIUS, BOB, BOB_SPEED, AGGRO_CENTER, AGGRO, SPEED, TOUCH, PUSH, PUSH_UP, COOLDOWN, HIT_PULSE,
+    HITS, BOB, BOB_SPEED, AGGRO, LEASH, SPEED, TOUCH, PUSH, PUSH_UP, COOLDOWN, HIT_PULSE,
     DEATH_TIME, SIZE, FLAP_SPEED, FLAP_ANGLE, BODY_COLOR, BODY_GLOW, WING_COLOR, HORN_COLOR, EYE_GLOW, BURST, BURST_COLOR
 } = ZONES.MARTIN.DEMON;
 const random = createRandom(ZONES.MARTIN.SEED + 1);
+// Décalage d'un pas d'ondulation (place qui ondule)
+const bobOffset = new Vector3();
 // Démons et temps écoulé
 const demons:Demon[] = [];
 let time = 0;
@@ -75,7 +78,9 @@ function part(source:Mesh, demon:TransformNode, position:Vector3, rotation = Vec
     instance.scaling.copyFrom(scaling);
     return instance;
 }
-for( let i = 0; i < COUNT; i++ ) {
+// Un diablotin à sa place (repère de la zone)
+export function addDemon(home:Vector3):void {
+    const i = demons.length;
     const root = new TransformNode(`demons.${i}`, scene);
     root.parent = demonsRoot;
     const parts = [
@@ -96,11 +101,18 @@ for( let i = 0; i < COUNT; i++ ) {
         parts.push(part(wingModel, pivot, new Vector3(side * .75, 0, -.1), new Vector3(Math.PI / 2, 0, 0), new Vector3(1.3, .9, 1)));
         return pivot;
     });
-    // Garde : cercle autour du centre, à des hauteurs variées
-    const angle = i / COUNT * Math.PI * 2;
-    const home = HOME_CENTER.add(new Vector3(Math.sin(angle) * HOME_RADIUS * .6, (random() - .5) * 1.2, Math.cos(angle) * HOME_RADIUS * .15));
     root.position.copyFrom(home);
-    demons.push({ root, parts, wings, home, phase:random() * Math.PI * 2, hits:0, cooldown:0, pulse:0, dying:-1 });
+    root.scaling.setAll(SIZE);
+    demons.push({ root, parts, wings, home:home.clone(), phase:random() * Math.PI * 2, hits:0, cooldown:0, pulse:0, dying:-1, attacking:false });
+}
+// À chaque entrée dans le tableau, tous reviennent à leur place, vivants
+export function resetDemons():void {
+    for( const demon of demons ) {
+        demon.root.setEnabled(true);
+        demon.root.position.copyFrom(demon.home);
+        demon.root.scaling.setAll(SIZE);
+        Object.assign(demon, { hits:0, cooldown:0, pulse:0, dying:-1, attacking:false });
+    }
 }
 
 /* BRAISES DE MORT */
@@ -133,7 +145,6 @@ hooksRenderLoop.set('demons.fly', (dt:number) => {
     time += dt;
     // Joueur dans le repère de la zone ; poitrine un peu au-dessus des pieds
     const player = getPlayerPosition().subtract(demonsRoot.getAbsolutePosition()).addInPlaceFromFloats(0, 1, 0);
-    const playerInGuard = Vector3.Distance(player, AGGRO_CENTER) < AGGRO;
     for( const demon of demons ) {
         const { root } = demon;
         // Mort : il se recroqueville et tombe, puis disparaît
@@ -146,15 +157,16 @@ hooksRenderLoop.set('demons.fly', (dt:number) => {
         }
         demon.cooldown = Math.max(demon.cooldown - dt, 0);
         demon.pulse    = Math.max(demon.pulse - dt, 0);
-        // Cible : le joueur s'il est dans la garde (et pas en repli), sinon sa place qui ondule
-        const attacking = playerInGuard && demon.cooldown === 0;
-        const target = attacking
-            ? player
-            : demon.home.add(new Vector3(Math.sin(time * BOB_SPEED * .7 + demon.phase), Math.sin(time * BOB_SPEED + demon.phase), 0).scaleInPlace(BOB));
+        // Cible : le joueur s'il passe près de sa place (et pas en repli), sinon sa place qui ondule
+        const attacking = demon.cooldown === 0 && Vector3.Distance(player, demon.home) < AGGRO
+            && Vector3.Distance(root.position, demon.home) < LEASH;
+        bobOffset.set(Math.sin(time * BOB_SPEED * .7 + demon.phase), Math.sin(time * BOB_SPEED + demon.phase), 0).scaleInPlace(BOB);
+        demon.attacking = attacking;
+        const target = attacking ? player : demon.home.add(bobOffset);
         target.subtractToRef(root.position, toTarget);
         const distance = toTarget.length();
         if( distance > 1e-3 ) root.position.addInPlace(toTarget.scale(Math.min(SPEED * dt, distance) / distance));
-        // Il regarde le joueur quand il attaque, sinon vers le chemin (-Z)
+        // Il regarde le joueur quand il attaque, sinon vers l'avant du palais (-Z)
         const look = attacking ? toTarget : new Vector3(0, 0, -1);
         root.rotation.y = Math.atan2(look.x, look.z);
         // Contact : le joueur est repoussé, le démon se replie
@@ -174,7 +186,7 @@ hooksRenderLoop.set('demons.fly', (dt:number) => {
 });
 
 /* CONTRÔLES */
-// Un tir de peinture touche une pièce d'un démon : au bout de HITS tirs, il meurt
+// Un tir de peinture touche une pièce d'un diablotin : au bout de HITS tirs, il meurt
 export function hitDemon(mesh:AbstractMesh):void {
     const demon = demons.find(entry => entry.dying < 0 && entry.parts.includes(mesh as InstancedMesh));
     if( !demon ) return;
@@ -187,10 +199,7 @@ export function hitDemon(mesh:AbstractMesh):void {
         burst.manualEmitCount = BURST;
     }
 }
-// Démons encore en vie
-export function getDemonsAlive():number {
-    return demons.filter(demon => demon.dying < 0).length;
-}
-export function getDemonsCount():number {
-    return demons.length;
+// Un diablotin fonce-t-il sur le joueur ? (aide du HUD)
+export function isDemonAttacking():boolean {
+    return demons.some(demon => demon.dying < 0 && demon.attacking);
 }

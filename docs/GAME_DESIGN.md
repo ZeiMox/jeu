@@ -75,11 +75,22 @@ consigne ni de modèle à recopier : le joueur est ébahi, puis il peint.
 
 ## Tableau 3 — *Pandémonium* (John Martin, 1841) → rouge
 
-- Décor : champ de **lave** (émissif animé) devant un immense **palais à colonnade** (colonnes en instances),
-  rochers sombres, torches le long du palais, ciel noir.
-- Effets : particules de **braises** et de **fumée**, **éclairs** (lumière qui flashe).
-- Gameplay : des **démons** gardent l'éclat rouge ; on les abat au pistolet. Un démon qui touche le joueur
-  le repousse (pas de points de vie). Chute dans la lave → retour au dernier point sûr.
+Chassé du Paradis, Satan fait surgir des flammes un palais pour y réunir les démons contre Dieu. Ici, peu de
+liberté : on est en enfer et il faut **s'en échapper**. Jeu linéaire, plus proche du jeu de tir (caméra à l'épaule).
+
+- Décor : un immense **palais en gradins** (cinq étages en retrait, pilastres, corniches dorées, baies qui
+  rougeoient), au milieu d'un lac de **lave** craquelée, rochers sombres, torches sur le parvis.
+- On commence **au pied du palais**. On monte d'étage en étage par des **escaliers de colonnes** (une colonne
+  par marche, chapiteau doré qui montre le chemin), en zigzag sur la façade.
+- La **lave monte** sans cesse (elle accélère si le joueur la distance trop) : il faut être rapide. La toucher
+  ramène au dernier palier atteint, et la lave redescend un peu sous lui. Pas de game over.
+- **Diablotins** sur chaque terrasse et au sommet : ils foncent sur le joueur qui passe et le repoussent ;
+  deux tirs de peinture les abattent.
+- **Satan**, silhouette géante de dos, bras levés, lance et bouclier, comme dans le tableau : il se dresse
+  derrière le palais dans un halo rouge, un peu trouble, voilé de brume. C'est le phare qui montre où aller.
+- **Au sommet** : les éclairs frappent autour du toit ; l'éclat rouge et le cadre de sortie y attendent.
+  Si l'on revient dans le tableau après l'avoir pris, on arrive directement au sommet.
+- Effets : particules de **braises** (elles suivent la lave) et de **fumée**, **éclairs** (lumière qui flashe).
 
 ## Entrer dans un tableau (effet *Link Click*)
 
