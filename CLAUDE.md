@@ -88,6 +88,8 @@ src/
     rails.ts              notre path + extrusion + traverses, blanc → coloré
     lever.ts, door.ts     sortie au bout du couloir (porte avant la lumière)
     particles.ts          poussière / brume
+    brush.ts              texture de coups de pinceau (générée en code), projetée en triplanaire sur les matériaux
+    paint_filter.ts       post-traitement peinture : filtre de Kuwahara, touches déformées, grain de toile
     weapon.ts             pistolet à peinture
     hud.ts                pastilles de couleurs + messages « [E] … »
     corridor/
@@ -138,8 +140,11 @@ src/
 - **Couloir infini** : brouillard dense + module d'arcade répété en instances + lumière émissive au fond
   qui recule quand on avance. Elle s'arrête derrière la porte à la fin.
 - **Depth of field** : activable/désactivable dans `config.ts` (coûteux sur les PC de l'école).
-- **Look « peinture »** : matériaux à couleurs plates, peu de textures, contour (`renderOutline`) si utile,
-  bloom fort. Perso volontairement simple, qui a l'air peint.
+- **Look « peinture »** : couleurs plates + deux couches générées en code (aucune image téléchargée) :
+  `brush.ts` (plugin de matériau : coups de pinceau projetés selon les axes du monde sur tout `StandardMaterial`
+  éclairé sans texture) et `paint_filter.ts` (post-traitement : filtre de Kuwahara qui regroupe l'image en touches,
+  grain et trame de toile). Réglages dans `PAINT_FILTER` et `BRUSH` (`config.ts`), désactivables (`ENABLED`).
+  Pas d'effet de bruit fixé à l'écran qui « nagerait » avec la caméra (hors grain de toile). Bloom fort.
 - **Pas de game over** : une chute (brume, lave) fait réapparaître au dernier point sûr ; un démon qui
   touche le joueur le repousse.
 

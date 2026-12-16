@@ -21,12 +21,16 @@
 // LES LIMBES
 // Socle : moteur, scène, contrôles
 import "./painting/base.ts";
+// Coups de pinceau sur les matériaux (avant toute création de matériau)
+import "./painting/brush.ts";
 import "./painting/controls/refresh.ts";
 import "./painting/controls/mouse.ts";
 import "./painting/controls/keyboard.ts";
 // Joueur (crée la caméra) puis atmosphère (s'attache à cette caméra)
 import "./painting/player.ts";
 import "./painting/atmosphere.ts";
+// Filtre peinture sur toute l'image (après le pipeline de l'atmosphère)
+import "./painting/paint_filter.ts";
 // Couloir des limbes
 import "./painting/corridor/corridor.ts";
 import "./painting/corridor/frames.ts";
