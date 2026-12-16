@@ -3,21 +3,26 @@ import {
 } from "@babylonjs/core";
 import { scene } from "./base.ts";
 import { WEAPON } from "./config.ts";
-import { hooksMouseClick } from "./controls/mouse.ts";
+import { type Keys, hooksKeyboard } from "./controls/keyboard.ts";
+import { hooksMouseClick, hooksMouseWheel } from "./controls/mouse.ts";
 import { hooksRenderLoop } from "./controls/refresh.ts";
 import { arePlayerControlsEnabled, playerCamera, playerRoot } from "./player.ts";
 import { particlesTexture } from "./particles.ts";
-import { setCrosshair } from "./hud.ts";
+import { setCrosshair, setShotModes } from "./hud.ts";
 
 /*
     Pistolet à peinture : trouvé dans le tableau 1, il se tient ensuite dans la main du joueur.
     Clic gauche (souris capturée) : une boule de peinture part vers le centre de l'écran, retombe un peu,
     et éclabousse ce qu'elle touche. Il tire la dernière couleur obtenue.
-    Les impacts sont transmis aux hooks weaponHits (fenêtres de Van Gogh, démons de Martin…).
+    Les impacts sont transmis aux hooks weaponHits (décor de Van Gogh, démons de Martin…) ; un tir qui ne
+    touche rien file droit et « touche le ciel » : hooks weaponSkyHits (avec sa direction).
+    Certains tableaux proposent des modes de tir (tourbillon, étoile, couleur), choisis avec 1 / 2 / 3 ou la molette.
  */
 
 /* TYPES */
-type Projectile = { mesh:Mesh; velocity:Vector3; age:number };
+// Un tir : son mode et sa couleur
+export type Shot = { mode:string, color:Color3 };
+type Projectile = { mesh:Mesh; velocity:Vector3; age:number; shot:Shot; sky:boolean };
 
 /* VARIABLES */
 // Configurations
@@ -25,10 +30,14 @@ const {
     BODY_SIZE, BARREL_LENGTH, BARREL_RADIUS, TANK_RADIUS, GRIP_SIZE, BODY_COLOR, DEFAULT_PAINT, PAINT_GLOW,
     HAND_POSITION, FIRE_DELAY, SPEED, GRAVITY, AIM_RANGE, PROJECTILE_SIZE, PROJECTILE_LIFE, MAX_PROJECTILES,
     SPLASH_COUNT, SPLASH_CAPACITY, SPLASH_SIZE_MIN, SPLASH_SIZE_MAX, SPLASH_LIFE_MIN, SPLASH_LIFE_MAX,
-    SPLASH_POWER_MIN, SPLASH_POWER_MAX, SPLASH_GRAVITY
+    SPLASH_POWER_MIN, SPLASH_POWER_MAX, SPLASH_GRAVITY, MODES, PALETTE, SKY_SHOT_TIME
 } = WEAPON;
-// Hooks appelés à chaque impact, clé 'element.action' : mesh touchée et point d'impact
-export const weaponHits:Map<string, (mesh:AbstractMesh, point:Vector3) => void> = new Map();
+// Mode utilisé quand le tableau ne propose pas de modes
+const DEFAULT_MODE = "color";
+// Hooks appelés à chaque impact, clé 'element.action' : mesh touchée, point d'impact, tir
+export const weaponHits:Map<string, (mesh:AbstractMesh, point:Vector3, shot:Shot) => void> = new Map();
+// Hooks appelés quand un tir part dans le vide : direction du tir (monde), tir
+export const weaponSkyHits:Map<string, (direction:Vector3, shot:Shot) => void> = new Map();
 // États
 let equipped = false;
 // Premier tir effectué
@@ -36,6 +45,9 @@ let fired = false;
 let cooldown = 0;
 const projectiles:Projectile[] = [];
 const paint = DEFAULT_PAINT.clone();
+let modesEnabled = false;
+let modeIndex    = 0;
+let paletteIndex = 0;
 
 /* ROOT */
 export const weaponRoot = new TransformNode("weapon.root", scene);
@@ -104,6 +116,36 @@ function splashAt(point:Vector3, color:Color3):void {
     splash.manualEmitCount = SPLASH_COUNT;
 }
 
+/* MODES DE TIR */
+// Couleur du prochain tir d'un mode (mode Couleur : la couleur suivante de la palette)
+function getModeColor(index:number):Color3 {
+    return MODES[index].COLOR ?? PALETTE[paletteIndex % PALETTE.length];
+}
+// Met à jour la barre des modes du HUD
+function showModes():void {
+    setShotModes(modesEnabled
+        ? MODES.map(({ LABEL }, i) => ({ key:String(i + 1), label:LABEL, color:getModeColor(i) }))
+        : null, modeIndex);
+}
+// Choisit un mode
+function selectMode(index:number):void {
+    if( !modesEnabled || index === modeIndex ) return;
+    modeIndex = index;
+    showModes();
+}
+// Clavier : touches 1 / 2 / 3
+function readModeKeys(keys:Keys):void {
+    if( !modesEnabled || !equipped ) return;
+    MODES.forEach(({ KEYS }, i) => {
+        if( KEYS.some(code => keys[code]) ) selectMode(i);
+    });
+}
+// Molette : mode suivant / précédent
+function scrollMode(direction:number):void {
+    if( !modesEnabled || !equipped ) return;
+    selectMode((modeIndex + direction + MODES.length) % MODES.length);
+}
+
 /* TIR */
 // Une boule de peinture part du canon vers ce que vise le centre de l'écran
 function fire():void {
@@ -115,14 +157,26 @@ function fire():void {
     // (la caméra est rattachée au joueur : origine = sa position dans le monde)
     const aim = playerCamera.getForwardRay(AIM_RANGE, playerCamera.getWorldMatrix(), playerCamera.globalPosition);
     const hit = scene.pickWithRay(aim, isTarget);
-    const target = hit?.hit && hit.pickedPoint ? hit.pickedPoint : aim.origin.add(aim.direction.scale(AIM_RANGE));
-    // Projectile
+    const sky = !(hit?.hit && hit.pickedPoint);
+    const target = sky ? aim.origin.add(aim.direction.scale(AIM_RANGE)) : hit!.pickedPoint!;
+    // Le tir : mode choisi et sa couleur (la palette avance à chaque tir en mode Couleur)
+    const shot:Shot = modesEnabled
+        ? { mode:MODES[modeIndex].NAME, color:getModeColor(modeIndex).clone() }
+        : { mode:DEFAULT_MODE, color:paint.clone() };
+    if( modesEnabled && MODES[modeIndex].COLOR === null ) {
+        paletteIndex++;
+        showModes();
+    }
+    // Projectile, de la couleur du tir
     const start = muzzle.getAbsolutePosition().clone();
     const mesh = MeshBuilder.CreateSphere("weapon.projectile", { diameter:PROJECTILE_SIZE, segments:6 }, scene);
     mesh.position.copyFrom(start);
-    mesh.material   = paintMaterial.clone("weapon.projectileMaterial");
+    const material = paintMaterial.clone("weapon.projectileMaterial");
+    material.diffuseColor  = shot.color.clone();
+    material.emissiveColor = shot.color.scale(PAINT_GLOW);
+    mesh.material   = material;
     mesh.isPickable = false;
-    projectiles.push({ mesh, velocity:target.subtract(start).normalize().scale(SPEED), age:0 });
+    projectiles.push({ mesh, velocity:target.subtract(start).normalize().scale(SPEED), age:0, shot, sky });
     // Trop de projectiles en vol : le plus ancien disparaît
     if( projectiles.length > MAX_PROJECTILES ) removeProjectile(0);
 }
@@ -139,16 +193,22 @@ function updateProjectiles(dt:number):void {
     for( let i = projectiles.length - 1; i >= 0; i-- ) {
         const projectile = projectiles[i];
         projectile.age += dt;
-        projectile.velocity.y -= GRAVITY * dt;
+        // Tir dans le vide : tout droit, puis il « touche » le ciel
+        if( projectile.sky && projectile.age > SKY_SHOT_TIME ) {
+            const direction = projectile.velocity.normalizeToNew();
+            weaponSkyHits.forEach(callback => callback(direction, projectile.shot));
+            removeProjectile(i);
+            continue;
+        }
+        if( !projectile.sky ) projectile.velocity.y -= GRAVITY * dt;
         const step = projectile.velocity.scale(dt);
         flightRay.origin.copyFrom(projectile.mesh.position);
         flightRay.length = step.length();
         step.normalizeToRef(flightRay.direction);
         const hit = scene.pickWithRay(flightRay, isTarget);
         if( hit?.hit && hit.pickedMesh && hit.pickedPoint ) {
-            const color = (projectile.mesh.material as StandardMaterial).diffuseColor;
-            splashAt(hit.pickedPoint, color);
-            weaponHits.forEach(callback => callback(hit.pickedMesh!, hit.pickedPoint!));
+            splashAt(hit.pickedPoint, projectile.shot.color);
+            weaponHits.forEach(callback => callback(hit.pickedMesh!, hit.pickedPoint!, projectile.shot));
             removeProjectile(i);
         }
         else if( projectile.age > PROJECTILE_LIFE ) removeProjectile(i);
@@ -159,6 +219,8 @@ function updateProjectiles(dt:number):void {
 /* HOOKS */
 hooksMouseClick.set('weapon.fire', fire);
 hooksRenderLoop.set('weapon.projectiles', updateProjectiles);
+hooksKeyboard.set('weapon.modes', readModeKeys);
+hooksMouseWheel.set('weapon.modes', scrollMode);
 
 /* CONTRÔLES */
 // Le joueur ramasse le pistolet : il le tient dans la main droite
@@ -168,6 +230,12 @@ export function equipWeapon():void {
     weaponRoot.position.copyFrom(HAND_POSITION);
     weaponRoot.rotation.setAll(0);
     setCrosshair(true);
+    showModes();
+}
+// Active / désactive les modes de tir (un tableau qui les propose, à son entrée et à sa sortie)
+export function setWeaponModes(enabled:boolean):void {
+    modesEnabled = enabled;
+    if( equipped ) showModes();
 }
 export function isWeaponEquipped():boolean {
     return equipped;

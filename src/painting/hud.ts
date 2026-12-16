@@ -77,7 +77,33 @@ Object.assign(crosshair.style, {
 });
 layer.appendChild(crosshair);
 
+// Modes de tir du pistolet, en bas à droite (seulement dans les tableaux qui les proposent)
+const modesBox = document.createElement("div");
+Object.assign(modesBox.style, {
+    position: "absolute", right:"18px", bottom:"18px", display:"none", gap:"8px", fontSize:"16px",
+});
+layer.appendChild(modesBox);
+
 /* CONTRÔLES */
+// Modes de tir : liste (touche, nom, couleur de la pastille) et mode choisi ; null pour cacher
+export type HudShotMode = { key:string, label:string, color:Color3 };
+export function setShotModes(modes:HudShotMode[] | null, selected:number = 0):void {
+    modesBox.style.display = modes ? "flex" : "none";
+    modesBox.replaceChildren(...(modes ?? []).map(({ key, label, color }, i) => {
+        const chip = document.createElement("div");
+        Object.assign(chip.style, {
+            display:"flex", alignItems:"center", gap:"6px", padding:"5px 10px", borderRadius:"14px",
+            border:`2px solid ${i === selected ? TEXT_COLOR : "transparent"}`,
+            background:"rgba(0, 0, 0, .3)", opacity: i === selected ? "1" : ".65",
+        });
+        const swatch = document.createElement("div");
+        Object.assign(swatch.style, {
+            width:"12px", height:"12px", borderRadius:"50%", background:color.toHexString(), boxShadow:"0 0 4px rgba(0, 0, 0, .6)",
+        });
+        chip.append(`${key} `, swatch, ` ${label}`);
+        return chip;
+    }));
+}
 // Affiche / cache tout le HUD (écran titre, transitions, fin)
 export function setHudVisible(visible:boolean):void {
     layer.style.display = visible ? "block" : "none";

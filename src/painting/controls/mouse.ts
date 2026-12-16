@@ -5,6 +5,8 @@ import { scene } from "../base.ts";
 export const hooksMouseMove:Map<string, (event:PointerEvent) => void> = new Map();
 // Hooks sur les clics de la souris
 export const hooksMouseClick:Map<string, () => void> = new Map();
+// Hooks sur la molette (sens : +1 vers le bas, -1 vers le haut), souris capturée
+export const hooksMouseWheel:Map<string, (direction:number) => void> = new Map();
 
 // Chargement du canvas
 const canvas = scene.getEngine().getRenderingCanvas()!;
@@ -15,6 +17,11 @@ export function lockPointer():void {
 }
 // Interruption : un clic est détecté
 canvas.addEventListener("click", lockPointer);
+// Interruption : la molette tourne
+canvas.addEventListener("wheel", (event) => {
+    if( document.pointerLockElement !== canvas || event.deltaY === 0 ) return;
+    hooksMouseWheel.forEach(hook => hook(Math.sign(event.deltaY)));
+}, { passive:true });
 
 // Interruptions de la souris
 scene.onPointerObservable.add((pointerInfo) => {

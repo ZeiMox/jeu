@@ -56,11 +56,22 @@ Ambiance : blanc tirant sur le vert menthe pâle, quasi monochrome, rares touche
 
 ## Tableau 2 — *La Nuit étoilée* (Vincent van Gogh, 1889) → jaune/bleu
 
-- Décor : village la nuit, église au clocher pointu, collines bleues, grand **cyprès** sombre au premier plan.
-- **Ciel tourbillonnant animé** : dôme avec la texture du tableau + shader qui fait tourner les spirales ;
-  étoiles et lune émissives avec bloom.
-- Gameplay : les **fenêtres du village sont éteintes** ; on les rallume en tirant dessus au pistolet
-  (vraies lumières ponctuelles qui s'allument). Toutes allumées → l'éclat apparaît dans l'église.
+Une œuvre très personnelle : le tumulte intérieur du peintre face à l'immensité du cosmos. Ici, pas de
+consigne ni de modèle à recopier : le joueur est ébahi, puis il peint.
+
+- Décor : village la nuit, église au clocher pointu, collines bleues, grand **cyprès** en flammes au premier plan.
+- **Le choc** : en entrant, le tableau est vivant (ciel qui tourbillonne, étoiles, lune, fenêtres allumées) ;
+  quelques secondes plus tard, **il se fige** : une toile écrue, à peine esquissée au fusain.
+- **Le pistolet redonne vie** là où l'on tire. Trois modes (touches 1 / 2 / 3 ou molette) :
+  - **Tourbillon** : dans le ciel, un tourbillon naît et tord les touches de pinceau ; sur une maison, l'église,
+    le cyprès ou une colline, l'objet ondule ; au sol, des vagues en spirale ;
+  - **Étoile** : dans le ciel, une étoile rayonnante ; ailleurs, une petite étoile se pose et les fenêtres s'allument ;
+  - **Couleur** : chaque tir prend la couleur suivante d'une palette Van Gogh ; il teinte une tache de ciel qui
+    s'étale, recolore la maison touchée (fenêtres allumées), ou dépose une touche au sol.
+- Le ciel ranimé fait revenir les tourbillons, étoiles et lune d'origine ; plus on peint, plus l'atmosphère
+  redevient la nuit bleue du tableau. Ce qui est peint reste quand on revient.
+- **Fin au choix** : après 2 minutes dans le tableau, l'éclat jaune et le cadre de sortie apparaissent ;
+  on part quand on veut.
 
 ## Tableau 3 — *Pandémonium* (John Martin, 1841) → rouge
 
@@ -78,8 +89,8 @@ l'image s'estompe et laisse place à la scène 3D → contrôle rendu au joueur.
 ## Pistolet à peinture
 
 - Trouvé dans le tableau 1. Clic gauche : projectile de peinture + éclaboussure de particules à l'impact.
-- Tire la **dernière couleur obtenue**.
-- Usages : fenêtres (Van Gogh), démons (Martin).
+- Tire la **dernière couleur obtenue** ; dans *La Nuit étoilée*, modes **tourbillon / étoile / couleur**.
+- Usages : redonner vie au tableau (Van Gogh), démons (Martin).
 
 ## Personnage
 

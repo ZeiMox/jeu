@@ -470,11 +470,12 @@ export const ZONES = {
     VANGOGH: {
         NAME     : "vangogh",
         OFFSET   : new Vector3(2000, 0, 0),
-        SPAWN    : new Vector3(0, 0, -3),
+        SPAWN    : new Vector3(1.5, 0, -9),  // Le cyprès est devant, à gauche, comme dans le tableau
         SPAWN_YAW: 0,
-        EXIT     : new Vector3(0, 0, -9),
+        EXIT     : new Vector3(0, 0, -14),
         EXIT_YAW : Math.PI,
         FALL_LIMIT_Y: -10,
+        // Atmosphère du tableau vivant ; celle du tableau figé est DEAD.ATMOSPHERE (mélange selon la vie rendue)
         ATMOSPHERE: {
             FOG_COLOR        : Color3.FromHexString("#14204a"),
             FOG_DENSITY      : .018,
@@ -508,7 +509,6 @@ export const ZONES = {
         HOUSE_HEIGHT  : 2.6,
         HOUSE_DEPTH   : 3.5,
         WALL_COLOR    : Color3.FromHexString("#5b6fa8"),
-        ROOF_COLOR    : Color3.FromHexString("#1c2a5e"),
         WINDOW_DARK   : Color3.FromHexString("#0b1230"),  // Fenêtre éteinte
         WINDOW_GLOW   : new Color3(1.8, 1.4, .4),         // Fenêtre rallumée
         WINDOW_FADE   : .8,   // Durée de l'allumage (s)
@@ -529,7 +529,7 @@ export const ZONES = {
         CHURCH_SIZE    : new Vector3(5, 5, 9),
         SPIRE_HEIGHT   : 9,
         TOWER_SIZE     : new Vector3(2.2, 8, 2.2), // Tour du clocher, devant la nef
-        SHARD_POSITION : new Vector3(0, 1.3, 17.5),  // Éclat jaune, devant la porte de l'église
+        SHARD_POSITION : new Vector3(0, 1.3, -11.5), // Éclat jaune, devant le cadre de sortie
         // Cyprès sombre au premier plan : un bouquet de flammes torsadées
         CYPRESS_POSITION: new Vector3(-3.5, 0, -4.5), // En avant des maisons : il ne cache aucune fenêtre
         CYPRESS_HEIGHT  : 11,
@@ -538,8 +538,9 @@ export const ZONES = {
         CYPRESS_SPREAD  : .7,   // Écart des flammes autour du centre
         CYPRESS_WAVES   : 7,    // Ondulations le long d'une flamme
         CYPRESS_TWIST   : .45,  // Torsion (rad par unité de hauteur)
-        CYPRESS_COLOR   : Color3.FromHexString("#14301f"),
-        CYPRESS_LIGHT   : Color3.FromHexString("#2f5a3a"),
+        CYPRESS_COLOR   : Color3.FromHexString("#2f5a3a"),
+        CYPRESS_SHADE_MIN: .45, // Nuances du feuillage (couleurs des sommets, en gris) : du sombre…
+        CYPRESS_SHADE_MAX: 1,   // … au clair
         // Collines bleues au loin, en anneau
         FAR_HILLS       : { DISTANCE: 95, HEIGHT_MIN: 5, HEIGHT_MAX: 15, COLOR: Color3.FromHexString("#1d2f63") },
         FAR_HILL_SEGMENTS: 120,
@@ -572,6 +573,52 @@ export const ZONES = {
         STAR_SIZE_MAX : .035,
         MOON_DIRECTION: new Vector3(.8, .6, .9),
         MOON_SIZE     : .05,
+        // Le tableau figé : une toile écrue, à peine esquissée. Le pistolet lui redonne vie.
+        DEAD: {
+            CANVAS    : Color3.FromHexString("#d8d0bb"), // Fond du ciel
+            STROKE    : Color3.FromHexString("#9b9281"), // Touches au fusain
+            HOUSE     : Color3.FromHexString("#d3cbb6"),
+            ROOF_SHADE: .55,  // Les toits sont plus sombres que les murs
+            GROUND    : Color3.FromHexString("#c9c0aa"),
+            HILL      : Color3.FromHexString("#c4bca7"),
+            CYPRESS   : Color3.FromHexString("#d6cdb6"),  // Assombri par les nuances du feuillage
+            FAR_HILLS : Color3.FromHexString("#bdb5a2"),
+            ATMOSPHERE: {
+                FOG_COLOR        : Color3.FromHexString("#d6cfbb"),
+                FOG_DENSITY      : .01,
+                AMBIENT_SKY      : Color3.FromHexString("#fffaf0"),
+                AMBIENT_GROUND   : Color3.FromHexString("#9c9584"),
+                AMBIENT_INTENSITY: .95,
+            },
+        },
+        // Couleurs du tableau vivant (intro, et objets ranimés sans couleur choisie)
+        HILL_ALIVE    : Color3.FromHexString("#2c4a8c"),
+        // Déroulé : le tableau vivant (le choc de la ressemblance), puis il se fige ; sortie possible après EXIT_TIME
+        INTRO_HOLD    : 4.5,  // Le tableau vivant (s)
+        INTRO_DRAIN   : 3,    // Il se fige (s)
+        HINT_TIME     : 10,   // Durée de l'aide après le figement (s)
+        EXIT_TIME     : 120,  // Temps passé dans le tableau avant de pouvoir partir (s)
+        LIFE_SHOTS    : 45,   // Tirs pour que l'atmosphère redevienne entièrement celle de la nuit
+        REVIVE_SPEED  : 1.2,  // Vitesse à laquelle un objet touché reprend vie (par seconde)
+        // Ciel : traces laissées par les tirs
+        SKY_PAINT: {
+            MAX       : 40,    // Taches de couleur
+            RADIUS    : .16,   // Rayon de départ (rad)
+            MAX_RADIUS: .32,   // Elles s'étalent doucement jusque-là
+            SPREAD    : .02,   // Vitesse d'étalement (rad / s)
+            TINT      : .5,    // Part de la couleur du tir (le reste : les bleus du tableau)
+            MERGE     : .12,   // Ciel plein : la nouvelle tache renforce la plus proche si elle est à moins de ça (rad)
+        },
+        SKY_VORTEX: { MAX: 12, RADIUS: .14, STRENGTH: 5, SPIN: .5, GROW: .6, LIFE: .55 }, // LIFE : vie rendue autour
+        SKY_STAR  : { MAX: 24, SIZE_MIN: .018, SIZE_MAX: .03, GROW: 1.5, LIFE: .35 },
+        // Sol : touches de couleur et vagues
+        GROUND_SUBDIVISIONS: 90,
+        GROUND_PAINT_RADIUS: 3.2,
+        GROUND_WAVES: { MAX: 8, AMPLITUDE: .22, RADIUS: 7, WAVELENGTH: 2.4, SPEED: 1.6, SPIRAL: 2, GROW: .5 },
+        // Maisons, cyprès, église : un tourbillon les fait onduler
+        SWAY: { ANGLE: .07, SPEED: 1.7, BREATH: .04, GROW: .8 },
+        // Étoiles collées là où l'on tire en mode Étoile (sol, murs…)
+        STICKERS: { MAX: 60, SIZE: .32, GLOW: new Color3(2, 1.7, .6), TWINKLE: 3, LIFT: .15 },
         SEED         : 23,
     },
 
@@ -790,6 +837,15 @@ export const WEAPON = {
     SPLASH_POWER_MIN: 2,
     SPLASH_POWER_MAX: 5,
     SPLASH_GRAVITY: new Vector3(0, -9, 0),
+    // Modes de tir, proposés par certains tableaux (La Nuit étoilée) : touches 1 / 2 / 3 ou molette.
+    // COLOR null : le tir prend la couleur suivante de la palette
+    MODES: [
+        { NAME: "swirl", LABEL: "Tourbillon", KEYS: ["Digit1", "Numpad1"], COLOR: Color3.FromHexString("#a9c8ff") as Color3 | null },
+        { NAME: "star",  LABEL: "Étoile",     KEYS: ["Digit2", "Numpad2"], COLOR: new Color3(1, .88, .4) as Color3 | null },
+        { NAME: "color", LABEL: "Couleur",    KEYS: ["Digit3", "Numpad3"], COLOR: null as Color3 | null },
+    ],
+    PALETTE: ["#1f3c8f", "#f2c62e", "#5b8fd6", "#efe6c4", "#2c6b63", "#e58a2b", "#7ab3e8"].map(hex => Color3.FromHexString(hex)),
+    SKY_SHOT_TIME : .6,    // Tir dans le vide : la boule file droit, puis « touche » le ciel après ce délai (s)
 };
 
 /* RAILS */
