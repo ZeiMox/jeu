@@ -718,6 +718,7 @@ export const ZONES = {
             PILASTER_OUT    : .3,    // Saillie devant la façade
             CORNICE_HEIGHT  : .5,
             CORNICE_OVERHANG: .5,
+            CORNICE_Z_OFFSET: -2,    // Décalage de profondeur : la corniche passe devant le toit au même niveau (sinon elle scintille)
             BAY_WIDTH       : 1.5,
             BAY_HEIGHT      : 3.6,
             BAY_GLOW        : new Color3(1.6, .55, .12),
@@ -874,6 +875,7 @@ export const ZONES = {
             HITBOX       : new Vector3(.5, .7, .36),  // Zone de touche : le corps (fraction de la hauteur), généreuse car il vole loin
             HITBOX_Y     : .62,
             HIT_FLASH    : .25,   // Il rougeoit un instant quand il est touché (s)
+            HIT_GUARD    : .45,   // Après un coup, les tirs suivants ricochent un instant : inutile de mitrailler (s)
             HIT_COLOR    : new Color3(1.6, .35, .08),
             // Auréole : anneau de feu doré derrière la tête, rayons qui tournent
             AURA_COLOR   : new Color3(2.2, .9, .25),
@@ -886,10 +888,22 @@ export const ZONES = {
             RAY_ALPHA    : .55,
             RAY_SPEED    : .15,   // Rotation des rayons (rad / s)
             EYE_GLOW     : new Color3(3, .8, .15),
-            // Attaques : une toutes les DELAY secondes, plus vite quand il est à moins de la moitié de sa vie
+            // Trois phases, selon sa vie : 1. comme au début ; 2. bouclier de flammes ; 3. furieux, il attaque plus vite
+            PHASE_2      : 14,    // Vie à laquelle commence la phase 2
+            PHASE_3      : 7,     // … et la phase 3
+            PHASE_PAUSE  : 2,     // Pause entre deux phases (s), sans attaque ni dégât
+            // Phase 2 : bulle de flammes qui arrête les tirs ; brisée, Satan est à découvert un moment, puis elle revient
+            SHIELD_HITS  : 6,     // Tirs pour la briser (le vent compte double : il souffle les flammes)
+            SHIELD_DOWN  : 5,     // Durée à découvert (s)
+            SHIELD_GROW  : .8,    // Durée d'apparition (s)
+            SHIELD_SIZE  : new Vector3(.95, 1.1, .7),  // Taille de la bulle (fraction de la hauteur)
+            SHIELD_Y     : .55,
+            SHIELD_COLOR : new Color3(1.8, .5, .1),
+            SHIELD_ALPHA : .2,
+            // Attaques : une toutes les DELAY secondes, bien plus vite en phase 3
             FIRST_DELAY  : 2.5,
             DELAY        : 2.6,
-            DELAY_ENRAGED: 1.7,
+            DELAY_ENRAGED: 1.3,
             LIGHTNING_CHANCE: .45, // Part des éclairs (le reste : boules de feu)
             // Boules de feu : lancées depuis sa main vers le joueur
             FIREBALL_SPEED : 15,

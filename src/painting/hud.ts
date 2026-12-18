@@ -101,19 +101,29 @@ Object.assign(bossFill.style, {
     height:"100%", width:"100%", background:"linear-gradient(90deg, #6e0b05, #ff5a1a, #ffd27a)", transition:"width .25s",
 });
 bossTrack.appendChild(bossFill);
+// Bouclier : fine barre dorée sous la vie
+const shieldTrack = document.createElement("div");
+Object.assign(shieldTrack.style, {
+    height:"4px", marginTop:"3px", borderRadius:"2px", overflow:"hidden", display:"none", background:"rgba(0, 0, 0, .45)",
+});
+const shieldFill = document.createElement("div");
+Object.assign(shieldFill.style, { height:"100%", width:"100%", background:"#ffc65a", boxShadow:"0 0 6px #ff8a2a", transition:"width .2s" });
+shieldTrack.appendChild(shieldFill);
 const livesRow = document.createElement("div");
 Object.assign(livesRow.style, { marginTop:"8px", fontSize:"15px", letterSpacing:".2em" });
-bossBox.append(bossName, bossTrack, livesRow);
+bossBox.append(bossName, bossTrack, shieldTrack, livesRow);
 layer.appendChild(bossBox);
 
 /* CONTRÔLES */
-// Combat contre un boss : son nom, sa vie (0 à 1), les vies du joueur ; null pour cacher
-export type HudBoss = { name:string, health:number, lives:number, maxLives:number };
+// Combat contre un boss : son nom, sa vie (0 à 1), son bouclier (0 à 1, null : aucun), les vies du joueur ; null pour cacher
+export type HudBoss = { name:string, health:number, shield:number | null, lives:number, maxLives:number };
 export function setBossBar(boss:HudBoss | null):void {
     bossBox.style.display = boss ? "block" : "none";
     if( !boss ) return;
     bossName.textContent = boss.name;
     bossFill.style.width = `${Math.max(boss.health, 0) * 100}%`;
+    shieldTrack.style.display = boss.shield === null ? "none" : "block";
+    shieldFill.style.width = `${Math.max(boss.shield ?? 0, 0) * 100}%`;
     livesRow.textContent = "✦".repeat(boss.lives) + "✧".repeat(Math.max(boss.maxLives - boss.lives, 0));
 }
 // Modes de tir : liste (touche, nom, couleur de la pastille) et mode choisi ; null pour cacher

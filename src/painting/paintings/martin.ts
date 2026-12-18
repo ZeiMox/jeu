@@ -107,6 +107,9 @@ const checkpoints = [
 const rockMaterial   = createZoneMaterial("martin.rockMaterial", ROCK_COLOR);
 const palaceMaterial = createZoneMaterial("martin.palaceMaterial", PALACE.COLOR, PALACE.GLOW);
 const capMaterial    = createZoneMaterial("martin.capMaterial", STAIR.CAP_COLOR, STAIR.CAP_GLOW);
+// Corniche : sa face du dessus est au niveau du toit ; le décalage de profondeur la fait toujours passer devant
+const corniceMaterial = createZoneMaterial("martin.corniceMaterial", STAIR.CAP_COLOR, STAIR.CAP_GLOW);
+corniceMaterial.zOffset = PALACE.CORNICE_Z_OFFSET;
 const bayMaterial    = createZoneMaterial("martin.bayMaterial", Color3.Black(), PALACE.BAY_GLOW.clone());
 bayMaterial.disableLighting = true;
 const lavaMaterial   = createZoneMaterial("martin.lavaMaterial", Color3.White(), Color3.White());
@@ -207,7 +210,7 @@ WIDTHS.forEach((width, storey) => {
         depth : PALACE.CORNICE_OVERHANG * 2,
     }, scene);
     cornice.position.set(0, top - PALACE.CORNICE_HEIGHT / 2, front);
-    cornice.material        = capMaterial;
+    cornice.material        = corniceMaterial;
     cornice.checkCollisions = true;
     cornice.parent          = root;
 });
@@ -435,8 +438,10 @@ for( let i = 0; i < DEMON.ROOF_COUNT; i++ ) {
 placeBoss(roofCenter, checkpoints[STOREYS].position, checkpoints[STOREYS].yaw);
 
 /* ÉCLAT ROUGE */
-// Il n'apparaît qu'une fois Satan vaincu
+// Il n'apparaît qu'une fois Satan vaincu, comme le cadre de sortie
 createColorShard(martinZone, SHARD_POSITION, isBossDefeated);
+const portal = martinZone.exit!;
+portal.setEnabled(false);
 
 /* LAVE QUI MONTE */
 // Position du joueur dans le repère de la zone
@@ -502,6 +507,8 @@ hooksRenderLoop.set('martin.animate', (dt:number) => {
     }
     // Combat contre Satan : il commence quand les diablotins du sommet sont abattus, le joueur sur le toit
     if( !hasColor("martin") && checkpoint === STOREYS && roofDemons.every(isDemonDown) ) startBoss();
+    // Le cadre de sortie n'est là qu'une fois Satan vaincu
+    portal.setEnabled(hasColor("martin") || isBossDefeated());
     // Éclairs, au sommet
     const flash = Math.max(updateLightning(dt, player.y > ROOF_Y - LIGHTNING.START_BELOW), getBossFlash());
     lightningLight.intensity = flash * LIGHTNING.INTENSITY;
@@ -549,7 +556,7 @@ hudMessages.set('martin.story', () => {
         if( hasColor("martin") ) return "Le cadre est là : fuis l'enfer";
         if( isBossDefeated() ) return "Prends l'éclat rouge et fuis par le cadre";
         if( isBossActive() ) return null;
-        return "Abats les deux diablotins qui gardent le sommet";
+        return "Abats les deux diablotins qui gardent le sommet : Satan garde la sortie";
     }
     const player = playerLocal();
     if( player.y - lavaY < LAVA_RISE.WARN_GAP && elapsed > LAVA_RISE.DELAY ) return "La lave monte ! Vite, plus haut !";

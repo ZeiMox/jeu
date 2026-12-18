@@ -88,14 +88,20 @@ liberté : on est en enfer et il faut **s'en échapper**. Jeu linéaire, plus pr
   deux tirs de peinture les abattent.
 - **Satan**, silhouette géante de dos, bras levés, lance et bouclier, comme dans le tableau : il se dresse
   derrière le palais dans un halo rouge, un peu trouble, voilé de brume. C'est le phare qui montre où aller.
-- **Au sommet** : les éclairs frappent autour du toit ; deux diablotins gardent le cadre de sortie.
+- **Au sommet** : les éclairs frappent autour du toit ; deux diablotins y attendent. Le cadre de sortie n'apparaît
+  qu'une fois Satan vaincu.
 - **Boss de fin : Satan.** Quand les deux diablotins du sommet tombent, il se retourne, quitte le lointain et vient
   voler en arc devant le toit, jamais au-dessus du joueur (la caméra ne peut pas regarder si haut). Une **auréole
   de feu** tourne derrière sa tête : une aura divine, mais côté enfer. Ses attaques :
   - la **foudre** : un cercle rouge annonce où elle va tomber, sous le joueur ; il faut en sortir ;
   - des **boules de feu** lancées depuis sa main levée : on les esquive ou on les abat au pistolet.
-  Plus vite et plus fort sous la moitié de sa vie (trois frappes à la fois, salves de trois boules).
-  **20 tirs** le terrassent : il retombe dans l'abîme et l'**éclat rouge** apparaît.
+  **20 tirs** le terrassent, en **trois phases** :
+  1. à découvert (de 20 à 14) ;
+  2. dans une **bulle de flammes** (de 14 à 7) : 6 tirs la brisent (le vent compte double), Satan est alors à
+     découvert 5 s, puis la bulle se reforme ;
+  3. **furieux** (de 7 à 0) : il attaque bien plus vite, trois frappes à la fois, salves de trois boules.
+  Après chaque coup, les tirs ricochent un instant : mitrailler ne sert à rien. Une courte pause marque chaque phase.
+  Vaincu, il retombe dans l'abîme ; l'**éclat rouge** et le cadre de sortie apparaissent.
   Le joueur a **5 vies** pendant le combat ; à zéro, le combat reprend depuis le début (pas de game over).
 - **Couleurs des tableaux traversés = tirs spéciaux**, selon le sens de chaque tableau (touches 1 / 2) :
   - **Vent des sommets** (vert, Friedrich : le voyageur au-dessus de la mer de nuages, le vent des cimes) :

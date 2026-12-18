@@ -1,5 +1,5 @@
 import {
-    type AbstractMesh, Color3, Color4, DynamicTexture, Mesh, MeshBuilder, ParticleSystem, Scalar, StandardMaterial,
+    type AbstractMesh, Color3, Color4, DynamicTexture, FresnelParameters, Mesh, MeshBuilder, ParticleSystem, Scalar, StandardMaterial,
     type Texture, TransformNode, Vector3
 } from "@babylonjs/core";
 import { scene } from "../base.ts";
@@ -18,7 +18,9 @@ import { createRandom } from "./zone.ts";
     il se retourne, s'approche et vole en arc devant le toit, jamais au-dessus du joueur (la caméra ne peut pas
     regarder si haut). Une auréole de feu, « sainte » mais côté enfer, tourne derrière sa tête.
     Il frappe la foudre (un cercle rouge annonce où, juste avant) et lance des boules de feu, qu'on esquive ou
-    qu'on abat au pistolet. 20 tirs le terrassent : il retombe dans l'abîme et l'éclat rouge apparaît.
+    qu'on abat au pistolet. 20 tirs le terrassent, en trois phases : d'abord à découvert, puis dans une bulle de
+    flammes qu'il faut briser (elle revient), enfin furieux, il attaque bien plus vite. Après chaque coup, les tirs
+    ricochent un instant : mitrailler ne sert à rien. Vaincu, il retombe dans l'abîme et l'éclat rouge apparaît.
     Les couleurs des tableaux traversés deviennent des tirs spéciaux : le vent de Friedrich balaie le feu et le
     fait reculer, l'étoile de Van Gogh guide le tir vers sa cible.
     Tout est dans le repère de la zone de Martin (bossRoot y est rattaché par paintings/martin.ts).
@@ -34,7 +36,8 @@ type Strike = { disc:Mesh, ring:Mesh, bolt:Mesh, center:Vector3, timer:number, s
 const { SATAN, BOSS, LIGHTNING, SEED } = ZONES.MARTIN;
 const {
     NAME, HEALTH, SCALE, ARRIVAL_TIME, ARC, ARC_SPEED, DISTANCE, DISTANCE_SWING, HEIGHT, HEIGHT_SWING, BOB_SPEED, FACE_SPEED,
-    HITBOX, HITBOX_Y, HIT_FLASH, HIT_COLOR, AURA_COLOR, AURA_RADIUS, AURA_THICKNESS, AURA_Y, RAYS, RAY_LENGTH, RAY_WIDTH, RAY_ALPHA, RAY_SPEED,
+    HITBOX, HITBOX_Y, HIT_FLASH, HIT_GUARD, HIT_COLOR, PHASE_2, PHASE_3, PHASE_PAUSE,
+    SHIELD_HITS, SHIELD_DOWN, SHIELD_GROW, SHIELD_SIZE, SHIELD_Y, SHIELD_COLOR, SHIELD_ALPHA, AURA_COLOR, AURA_RADIUS, AURA_THICKNESS, AURA_Y, RAYS, RAY_LENGTH, RAY_WIDTH, RAY_ALPHA, RAY_SPEED,
     EYE_GLOW, FIRST_DELAY, DELAY, DELAY_ENRAGED, LIGHTNING_CHANCE,
     FIREBALL_SPEED, FIREBALL_SPEED_ENRAGED, FIREBALL_VOLLEY, FIREBALL_GAP, FIREBALL_SPREAD, FIREBALL_RADIUS, FIREBALL_LIFE, FIREBALL_MAX,
     FIREBALL_COLOR, FIREBALL_HIT, FIREBALL_BLAST, HAND,
@@ -43,8 +46,8 @@ const {
     DEATH_TIME, DEATH_SINK, BURST, BURST_COLOR
 } = BOSS;
 const random = createRandom(SEED + 2);
-// Enragé : moins de la moitié de sa vie, il attaque plus vite et plus fort
-const ENRAGED_HEALTH = HEALTH / 2;
+// Durée des annonces de phase (s)
+const ANNOUNCE_TIME = 4;
 // Nombre de frappes possibles en même temps (enragé : trois)
 const STRIKE_POOL = 3;
 // États
@@ -56,6 +59,14 @@ let health      = HEALTH;
 let lives       = LIVES;
 let invulnerable = 0;
 let hitFlash    = 0;
+let guard       = 0;   // Tirs qui ricochent après un coup (anti-mitraillage)
+let phase       = 1;   // 1 : à découvert, 2 : bouclier, 3 : furieux
+let phasePause  = 0;   // Pause entre deux phases
+let shieldHits  = 0;   // Tirs restants pour briser le bouclier (0 : brisé ou absent)
+let shieldTimer = 0;   // Temps restant à découvert, bouclier brisé
+let shieldGrow  = 0;   // Apparition du bouclier (0 à 1)
+let announce    = "";  // Annonce du moment (phase, bouclier) et son temps restant
+let announceTime = 0;
 let attackTimer = FIRST_DELAY;
 let lastLightning = false; // Dernière attaque : la foudre ?
 let sameAttacks   = 0;     // Nombre de fois de suite (jamais plus de deux)
@@ -116,6 +127,10 @@ const fireGlowMaterial = createFarMaterial("martin.boss.fireGlowMaterial", FIREB
 const warningMaterial  = createFarMaterial("martin.boss.warningMaterial", WARNING_COLOR, WARNING_ALPHA, null);
 const ringMaterial     = createFarMaterial("martin.boss.ringMaterial", WARNING_COLOR.scale(1.5), 1, null);
 const boltMaterial     = createFarMaterial("martin.boss.boltMaterial", LIGHTNING.COLOR, 1, null);
+// Bouclier : bulle de flammes, plus opaque sur les bords (Fresnel), transparente au centre
+const shieldMaterial   = createFarMaterial("martin.boss.shieldMaterial", SHIELD_COLOR, SHIELD_ALPHA, null);
+shieldMaterial.backFaceCulling = true;
+shieldMaterial.opacityFresnelParameters = new FresnelParameters({ leftColor:Color3.White(), rightColor:Color3.Black(), power:2, bias:0 });
 // Décor : rien ne se touche ni ne se ramasse, sauf la zone de touche de Satan et les boules de feu
 function decor<T extends AbstractMesh>(mesh:T, parent:TransformNode, material:StandardMaterial):T {
     mesh.parent     = parent;
@@ -194,6 +209,13 @@ hitbox.scaling.copyFrom(HITBOX.scale(SATAN.HEIGHT));
 hitbox.position.y = HITBOX_Y * SATAN.HEIGHT;
 hitbox.visibility = 0;
 hitbox.isPickable = false;
+// Bouclier de la phase 2 : il entoure toute la zone de touche, les tirs s'y arrêtent
+const shield = MeshBuilder.CreateSphere("martin.satan.shield", { diameter:1, segments:16 }, scene);
+shield.parent     = figurePivot;
+shield.material   = shieldMaterial;
+shield.position.y = SHIELD_Y * SATAN.HEIGHT;
+shield.isPickable = false;
+shield.setEnabled(false);
 // Main levée d'où partent les boules de feu
 const hand = new TransformNode("martin.satan.hand", scene);
 hand.parent = figurePivot;
@@ -306,9 +328,21 @@ function playerLocal():Vector3 {
 function playerChest():Vector3 {
     return playerLocal().addInPlaceFromFloats(0, 1, 0);
 }
-// Enragé ?
+// Phase selon la vie ; enragé en phase 3
+function phaseOf(value:number):number {
+    return value > PHASE_2 ? 1 : value > PHASE_3 ? 2 : 3;
+}
 function isEnraged():boolean {
-    return health <= ENRAGED_HEALTH;
+    return phase === 3;
+}
+// Bouclier dressé (il arrête les tirs) ?
+function isShielded():boolean {
+    return phase === 2 && shieldHits > 0;
+}
+// Annonce affichée quelques secondes
+function say(text:string):void {
+    announce = text;
+    announceTime = ANNOUNCE_TIME;
 }
 // Point du vol en arc devant le toit, jamais au-dessus du joueur
 function flightPosition(result:Vector3):Vector3 {
@@ -319,7 +353,7 @@ function flightPosition(result:Vector3):Vector3 {
 }
 // Barre de vie du HUD
 function showBar():void {
-    setBossBar({ name:NAME, health:health / HEALTH, lives, maxLives:LIVES });
+    setBossBar({ name:NAME, health:health / HEALTH, shield:phase === 2 ? shieldHits / SHIELD_HITS : null, lives, maxLives:LIVES });
 }
 // Change d'état
 function setState(next:State):void {
@@ -452,6 +486,56 @@ function updateStrikes(dt:number):void {
     // Le cercle pulse (même matériau pour toutes les frappes)
     warningMaterial.alpha = WARNING_ALPHA * (.7 + .3 * Math.sin(time * 18));
 }
+// Le bouclier (re)vient : il grandit autour de Satan
+function raiseShield():void {
+    shieldHits = SHIELD_HITS;
+    shieldGrow = 0;
+    shield.setEnabled(true);
+    shield.isPickable = true;
+    shield.scaling.setAll(.001);
+}
+// Le bouclier se brise (ou disparaît) dans une gerbe de flammes
+function dropShield(explode:boolean):void {
+    if( explode && shield.isEnabled() ) burstAt(shield.getAbsolutePosition().subtract(bossRoot.getAbsolutePosition()), BURST);
+    shieldHits = 0;
+    shield.setEnabled(false);
+    shield.isPickable = false;
+}
+// Passage à une nouvelle phase : courte pause, le feu en vol est balayé ; bouclier en phase 2, fureur en phase 3
+function enterPhase(next:number):void {
+    phase = next;
+    phasePause = PHASE_PAUSE;
+    volleyLeft = 0;
+    sweepFireballs(null);
+    flash = 1;
+    if( phase === 2 ) {
+        raiseShield();
+        say("Satan s'entoure d'un bouclier de flammes : brise-le !");
+    }
+    else {
+        dropShield(true);
+        say("Satan est furieux : il frappe plus vite !");
+    }
+    attackTimer = DELAY_ENRAGED;
+    showBar();
+}
+// Bouclier : il grandit, pulse ; brisé, il revient au bout d'un moment
+function updateShield(dt:number):void {
+    if( phase !== 2 ) return;
+    if( shieldHits > 0 ) {
+        shieldGrow = Math.min(shieldGrow + dt / SHIELD_GROW, 1);
+        const ease = shieldGrow * shieldGrow * (3 - 2 * shieldGrow);
+        shield.scaling.copyFrom(SHIELD_SIZE.scale(SATAN.HEIGHT * Math.max(ease, .001)));
+        shieldMaterial.alpha = SHIELD_ALPHA * (.8 + .2 * Math.sin(time * 5));
+        return;
+    }
+    shieldTimer -= dt;
+    if( shieldTimer <= 0 ) {
+        raiseShield();
+        say("Le bouclier se reforme…");
+        showBar();
+    }
+}
 // Tout s'arrête : boules et frappes disparaissent
 function clearAttacks():void {
     for( const fireball of fireballs ) removeFireball(fireball, false);
@@ -493,6 +577,8 @@ hooksRenderLoop.set('martin.boss', (dt:number) => {
     stateTime += dt;
     flash = Math.max(flash - dt / LIGHTNING.DURATION, 0);
     hitFlash = Math.max(hitFlash - dt, 0);
+    guard = Math.max(guard - dt, 0);
+    announceTime = Math.max(announceTime - dt, 0);
     invulnerable = Math.max(invulnerable - dt, 0);
 
     // Léger balancement, halo qui pulse, brume qui dérive, rayons qui tournent ; rougeoiement quand il est touché
@@ -548,6 +634,7 @@ hooksRenderLoop.set('martin.boss', (dt:number) => {
         facePlayer(dt);
         updateFireballs(dt);
         updateStrikes(dt);
+        updateShield(dt);
     }
     if( state === "defeated" ) {
         // Combat perdu : tout s'arrête, puis reprend depuis le début, le joueur au centre du toit
@@ -556,6 +643,11 @@ hooksRenderLoop.set('martin.boss', (dt:number) => {
     }
     if( state !== "fighting" ) return;
 
+    // Pause entre deux phases : pas d'attaque
+    if( phasePause > 0 ) {
+        phasePause -= dt;
+        return;
+    }
     // Attaques, à intervalles ; les boules d'une salve partent l'une après l'autre
     attackTimer -= dt;
     if( attackTimer <= 0 ) {
@@ -573,9 +665,19 @@ hooksRenderLoop.set('martin.boss', (dt:number) => {
 });
 
 /* COMBAT */
+// Phases remises à zéro : phase 1, sans bouclier
+function resetPhases():void {
+    phase = 1;
+    phasePause = 0;
+    guard = 0;
+    shieldTimer = 0;
+    announceTime = 0;
+    dropShield(false);
+}
 // Début (ou reprise) du combat : vie pleine, vies pleines, joueur au centre du toit
 function startFight():void {
     clearAttacks();
+    resetPhases();
     health = HEALTH;
     lives  = LIVES;
     invulnerable = 0;
@@ -617,6 +719,7 @@ hudMessages.set('martin.boss', () => {
     const inDanger = strikes.some(strike => strike.timer >= 0 && !strike.struck
         && (player.x - strike.center.x) ** 2 + (player.z - strike.center.z) ** 2 < STRIKE_RADIUS * STRIKE_RADIUS);
     if( inDanger ) return "La foudre va tomber : sors du cercle !";
+    if( announceTime > 0 ) return announce;
     if( stateTime < 6 ) return bossModes
         ? `[Clic] Tire sur Satan · ${bossModes.map(({ LABEL }, i) => `[${i + 1}] ${LABEL}`).join(" · ")}`
         : "[Clic] Tire sur Satan · esquive le feu et la foudre";
@@ -636,6 +739,7 @@ export function placeBoss(center:Vector3, respawnPosition:Vector3, respawnYaw:nu
 // À l'entrée dans le tableau : Satan au loin, en phare ; déjà vaincu (couleur prise) : il n'est plus là
 export function resetBoss(defeated:boolean):void {
     clearAttacks();
+    resetPhases();
     setState(defeated ? "gone" : "far");
     satanRoot.setEnabled(!defeated);
     satanRoot.position.copyFrom(SATAN.POSITION);
@@ -658,6 +762,7 @@ export function startBoss():void {
     if( state !== "far" ) return;
     arrivalStart.copyFrom(satanRoot.position);
     setState("arriving");
+    resetPhases();
     health = HEALTH;
     lives  = LIVES;
     bossModes = MODES.filter(mode => hasColor(mode.PAINTING));
@@ -683,13 +788,35 @@ export function hitBoss(mesh:AbstractMesh, point:Vector3, shot:Shot):void {
         if( wind ) sweepFireballs(local);
         return;
     }
-    if( mesh !== hitbox ) {
+    if( mesh !== hitbox && mesh !== shield ) {
         // Le vent balaie aussi les boules autour d'un tir manqué
+        if( wind ) sweepFireballs(local);
+        return;
+    }
+    // Bouclier touché : il s'affaiblit (le vent compte double) ; brisé, Satan est à découvert un moment
+    if( mesh === shield ) {
+        if( wind ) sweepFireballs(local);
+        if( !isShielded() ) return;
+        shieldHits = Math.max(shieldHits - (wind ? 2 : 1), 0);
+        burstAt(local, BURST / 6);
+        shieldMaterial.alpha = Math.min(SHIELD_ALPHA * 2.5, 1);
+        if( shieldHits === 0 ) {
+            dropShield(true);
+            shieldTimer = SHIELD_DOWN;
+            say("Le bouclier cède : frappe Satan !");
+        }
+        showBar();
+        return;
+    }
+    // Juste après un coup, pendant une pause de phase ou derrière le bouclier : le tir ricoche
+    if( guard > 0 || phasePause > 0 || isShielded() ) {
+        burstAt(local, BURST / 12);
         if( wind ) sweepFireballs(local);
         return;
     }
     // Satan touché : il rougeoit, perd une vie ; le vent balaie tout le feu, le fait reculer et retarde son attaque
     health--;
+    guard = HIT_GUARD;
     hitFlash = HIT_FLASH;
     burstAt(local, BURST / 5);
     if( wind ) {
@@ -698,8 +825,10 @@ export function hitBoss(mesh:AbstractMesh, point:Vector3, shot:Shot):void {
         attackTimer += WIND_STAGGER;
     }
     showBar();
+    if( health > 0 && phaseOf(health) !== phase ) enterPhase(phaseOf(health));
     if( health <= 0 ) {
         clearAttacks();
+        dropShield(true);
         hitbox.isPickable = false;
         burstAt(local, BURST);
         flash = 1;
