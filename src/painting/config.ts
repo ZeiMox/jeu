@@ -125,7 +125,7 @@ export const CORRIDOR = {
     // Découpage
     Z_START      : -120, // Début du couloir : loin derrière le point de réveil, perdu dans la brume
     MODULE_LENGTH: 8,    // Distance entre deux colonnes
-    MODULE_COUNT : 50,   // Nombre de modules (longueur = 400)
+    MODULE_COUNT : 98,   // Nombre de modules (longueur = 784) : un très long couloir, la porte au bout
     BACK_LIMIT_Z : -16,  // Barrière invisible derrière le point de réveil : on ne voit jamais le bout
     BARRIER_HEIGHT: 12,
     HALF_WIDTH   : 8,   // Demi-largeur de la nef (axe des colonnes)
@@ -135,8 +135,8 @@ export const CORRIDOR = {
     // Trous dans le sol par où le rail plonge dans le puits et en ressort.
     // OPEN_EDGE : bord par lequel passe le rail ("near" = côté -Z, "far" = côté +Z), sans balustrade
     HOLES: [
-        { NAME: "descent", Z_MIN: 79,  Z_MAX: 97,  X_MIN: -3.5, X_MAX: 6.8, OPEN_EDGE: "near" },
-        { NAME: "ascent",  Z_MIN: 145, Z_MAX: 162, X_MIN: -.5,  X_MAX: 6,   OPEN_EDGE: "far"  },
+        { NAME: "descent", Z_MIN: 287, Z_MAX: 305,  X_MIN: -3.5, X_MAX: 6.8, OPEN_EDGE: "near" },
+        { NAME: "ascent",  Z_MIN: 353, Z_MAX: 370, X_MIN: -.5,  X_MAX: 6,   OPEN_EDGE: "far"  },
     ],
     // Balustrade autour des trous
     RAILING_HEIGHT   : 1,
@@ -186,8 +186,8 @@ export const CORRIDOR = {
 // Grande salle sous le sol du couloir : le rail y descend jusqu'au tableau de Martin, puis remonte.
 // Plus on descend, plus l'ambiance devient sombre et rouge (voir ATMOSPHERE.HELL_*).
 export const PIT = {
-    Z_MIN         : 76,
-    Z_MAX         : 166,
+    Z_MIN         : 284,
+    Z_MAX         : 374,
     FLOOR_Y       : -24,
     WALL_THICKNESS: .5,
     COLOR         : Color3.FromHexString("#3a1410"),
@@ -202,7 +202,7 @@ export const PIT = {
     LIGHT_COLOR   : Color3.FromHexString("#ff4a1c"),
     LIGHT_INTENSITY: 2.2,
     LIGHT_RANGE   : 40,
-    LIGHT_POSITIONS: [new Vector3(0, -12, 104), new Vector3(0, -12, 140)],
+    LIGHT_POSITIONS: [new Vector3(0, -12, 312), new Vector3(0, -12, 348)],
 };
 
 /* CADRES DES TABLEAUX */
@@ -211,9 +211,9 @@ export const PIT = {
 // Les proportions suivent les vrais tableaux. IMAGE : reproduction (domaine public), servie depuis public/.
 export const FRAMES = {
     LIST: [
-        { NAME: "friedrich", MODULE: 17, SIDE: -1, FLOOR_Y: 0,   WIDTH: 2.67, HEIGHT: 3.4, IMAGE: "/paintings/friedrich.webp" },
-        { NAME: "vangogh",   MODULE: 24, SIDE: 1,  FLOOR_Y: 0,   WIDTH: 4.02, HEIGHT: 3.2, IMAGE: "/paintings/vangogh.webp" },
-        { NAME: "martin",    MODULE: 30, SIDE: -1, FLOOR_Y: -24, WIDTH: 4.85, HEIGHT: 3.2, IMAGE: "/paintings/martin.webp" },
+        { NAME: "friedrich", MODULE: 30, SIDE: -1, FLOOR_Y: 0,   WIDTH: 2.67, HEIGHT: 3.4, IMAGE: "/paintings/friedrich.webp" },
+        { NAME: "vangogh",   MODULE: 50, SIDE: 1,  FLOOR_Y: 0,   WIDTH: 4.02, HEIGHT: 3.2, IMAGE: "/paintings/vangogh.webp" },
+        { NAME: "martin",    MODULE: 56, SIDE: -1, FLOOR_Y: -24, WIDTH: 4.85, HEIGHT: 3.2, IMAGE: "/paintings/martin.webp" },
     ],
     CENTER_Y      : 3.2,  // Hauteur du centre des tableaux au-dessus du sol
     BORDER        : .22,  // Largeur de la moulure
@@ -1094,43 +1094,85 @@ export const RAILS = {
         { P: new Vector3(3, 0, -14) },
         { P: new Vector3(3, 0, -6) },
         { P: new Vector3(3, 0, 2),        STOP: "start",     EXIT_SIDE: -1 },
-        { P: new Vector3(3, 0, 7) },
-        { P: new Vector3(0, 0, 12) },
-        { P: new Vector3(-4, 0, 16) },
-        { P: new Vector3(-5, 0, 20),      STOP: "friedrich", EXIT_SIDE: -1 },
-        // Montée sous la voûte, en serpentant
-        { P: new Vector3(-5, 0, 25) },
-        { P: new Vector3(-3, 1.5, 31) },
-        { P: new Vector3(1, 5, 37) },
-        { P: new Vector3(4, 8.5, 43) },
-        { P: new Vector3(2.5, 10.5, 49) },
-        { P: new Vector3(-2.5, 10.5, 55) },
-        { P: new Vector3(-4, 8, 61) },
-        { P: new Vector3(-2, 4, 67) },
-        { P: new Vector3(3, 1, 72) },
-        { P: new Vector3(5, 0, 76),       STOP: "vangogh",   EXIT_SIDE: 1 },
+        // Longue nef : le rail serpente entre les colonnes, passe sur un petit pont, et mène au premier tableau
+        { P: new Vector3(3, 0, 8) },
+        { P: new Vector3(1.5, 0, 16) },
+        { P: new Vector3(-2, 0, 24) },
+        { P: new Vector3(-4, 0, 32) },
+        { P: new Vector3(-4, 0, 40) },
+        { P: new Vector3(-1, 0, 48) },
+        { P: new Vector3(3, .5, 55) },
+        { P: new Vector3(5, 2, 61) },
+        { P: new Vector3(5, 3, 67) },
+        { P: new Vector3(4, 2, 73) },
+        { P: new Vector3(2, .5, 79) },
+        { P: new Vector3(-1, 0, 86) },
+        { P: new Vector3(-4, 0, 94) },
+        { P: new Vector3(-4.5, 0, 102) },
+        { P: new Vector3(-3, 0, 110) },
+        { P: new Vector3(-4.5, 0, 117) },
+        { P: new Vector3(-5, 0, 124),     STOP: "friedrich", EXIT_SIDE: -1 },
+        // Montée sous la voûte, longue course en hauteur au-dessus des arcades, puis redescente
+        { P: new Vector3(-5, 0, 129) },
+        { P: new Vector3(-3, 1.5, 135) },
+        { P: new Vector3(1, 5, 141) },
+        { P: new Vector3(4, 8.5, 147) },
+        { P: new Vector3(2.5, 10.5, 153) },
+        { P: new Vector3(-2.5, 10.5, 159) },
+        { P: new Vector3(-4.5, 10, 166) },
+        { P: new Vector3(-4, 9, 174) },
+        { P: new Vector3(-1, 8.5, 182) },
+        { P: new Vector3(3, 9, 190) },
+        { P: new Vector3(4.5, 10, 198) },
+        { P: new Vector3(4, 10.5, 206) },
+        { P: new Vector3(1, 9.5, 214) },
+        { P: new Vector3(-3, 7.5, 222) },
+        { P: new Vector3(-4.5, 7, 230) },
+        { P: new Vector3(-3, 8.5, 238) },
+        { P: new Vector3(0, 10, 246) },
+        { P: new Vector3(3, 10.5, 253) },
+        { P: new Vector3(3.5, 9.5, 259) },
+        { P: new Vector3(0, 8, 265) },
+        { P: new Vector3(-2, 4, 271) },
+        { P: new Vector3(3, 1, 280) },
+        { P: new Vector3(5, 0, 284),      STOP: "vangogh",   EXIT_SIDE: 1 },
         // Descente aux enfers, par le trou du sol
-        { P: new Vector3(5, 0, 80) },
-        { P: new Vector3(3.5, -1, 86) },
-        { P: new Vector3(1.5, -4.5, 92) },
-        { P: new Vector3(-1, -9.5, 98) },
-        { P: new Vector3(-3, -15, 104) },
-        { P: new Vector3(-4.5, -20, 111) },
-        { P: new Vector3(-5, -23.5, 118) },
-        { P: new Vector3(-5, -24, 124),   STOP: "martin",    EXIT_SIDE: -1 },
+        { P: new Vector3(5, 0, 288) },
+        { P: new Vector3(3.5, -1, 294) },
+        { P: new Vector3(1.5, -4.5, 300) },
+        { P: new Vector3(-1, -9.5, 306) },
+        { P: new Vector3(-3, -15, 312) },
+        { P: new Vector3(-4.5, -20, 319) },
+        { P: new Vector3(-5, -23.5, 326) },
+        { P: new Vector3(-5, -24, 332),   STOP: "martin",    EXIT_SIDE: -1 },
         // Remontée vers la lumière
-        { P: new Vector3(-4.5, -23.5, 130) },
-        { P: new Vector3(-2, -19, 136) },
-        { P: new Vector3(1, -13, 142) },
-        { P: new Vector3(2.5, -7, 148) },
-        { P: new Vector3(3, -2.5, 154) },
-        { P: new Vector3(3, 0, 159) },
-        { P: new Vector3(3, 0, 164) },
+        { P: new Vector3(-4.5, -23.5, 338) },
+        { P: new Vector3(-2, -19, 344) },
+        { P: new Vector3(1, -13, 350) },
+        { P: new Vector3(2.5, -7, 356) },
+        { P: new Vector3(3, -2.5, 362) },
+        { P: new Vector3(3, 0, 367) },
+        { P: new Vector3(3, 0, 372) },
         // Looping
-        ...loopPoints(170, 5, 3, -1, 8).map(P => ({ P })),
-        { P: new Vector3(-1, 0, 176) },
-        { P: new Vector3(0, 0, 182),      STOP: "door",      EXIT_SIDE: 1 },
-        { P: new Vector3(0, 0, 187) },
+        ...loopPoints(378, 5, 3, -1, 8).map(P => ({ P })),
+        { P: new Vector3(-1, 0, 384) },
+        // Dernière longue nef : un dernier pont, puis tout droit vers la lumière qui grandit
+        { P: new Vector3(0, 0, 392) },
+        { P: new Vector3(2.5, 0, 402) },
+        { P: new Vector3(3.5, 0, 414) },
+        { P: new Vector3(2, 0, 426) },
+        { P: new Vector3(-1, 1.5, 438) },
+        { P: new Vector3(-3, 4, 450) },
+        { P: new Vector3(-3, 4.5, 462) },
+        { P: new Vector3(-1, 2, 474) },
+        { P: new Vector3(1.5, 0, 486) },
+        { P: new Vector3(2, 0, 498) },
+        { P: new Vector3(1, 0, 512) },
+        { P: new Vector3(0, 0, 526) },
+        { P: new Vector3(0, 0, 540) },
+        { P: new Vector3(0, 0, 548) },
+        { P: new Vector3(0, 0, 554),      STOP: "door",      EXIT_SIDE: 1 },
+        { P: new Vector3(0, 0, 559) },
     ] as { P:Vector3, STOP?:string, EXIT_SIDE?:number }[],
     POINTS_PER_SEGMENT: 16,  // Finesse de la spline entre deux points de contrôle
     // Orientation : « haut » transporté le long du rail, ramené doucement vers la verticale hors looping
@@ -1187,7 +1229,7 @@ export const WAGON = {
     // Zone de collision quand le joueur est à pied
     HITBOX_HEIGHT: 1.2,
     // Déplacement
-    MAX_SPEED    : 7,    // Unités / seconde
+    MAX_SPEED    : 8,    // Unités / seconde
     ACCELERATION : 2.5,
     DECELERATION : 2.5,  // Freinage doux avant l'arrêt
     ARRIVAL_EPSILON: .02,
@@ -1237,7 +1279,7 @@ export const WHALES = {
     SPEED          : 2.2,  // Vers -Z (vers le joueur qui avance)
     RANGE          : 110,  // Elles vont de joueur + RANGE/2 à joueur - RANGE/2
     Z_MIN          : -14,  // Limites du couloir (derrière le réveil, devant la porte)
-    Z_MAX          : 182,
+    Z_MAX          : 554,
     FADE_DISTANCE  : 10,   // Elles grandissent / rétrécissent près des limites
     ANIMATION_SPEED: .45,  // Nage lente
     MODEL_ROTATION : Vector3.Zero(), // Correction d'orientation à l'import (aucune)
@@ -1248,10 +1290,10 @@ export const WHALES = {
 // Papillons lumineux qui voltigent devant les colonnes, le long du couloir
 export const BUTTERFLIES = {
     MODEL          : "/models/corridor/butterfly.glb",
-    COUNT          : 18,
+    COUNT          : 40,
     SIZE           : 1.1,  // Envergure (queue comprise)
     Z_FROM         : -8,   // Répartis entre ces deux z, en alternant les côtés
-    Z_TO           : 178,
+    Z_TO           : 550,
     X_INSIDE       : -1.6, // Distance par rapport à l'axe des colonnes (négatif : côté nef)
     Y_MIN          : 2,
     Y_MAX          : 4.2,
@@ -1268,7 +1310,7 @@ export const BUTTERFLIES = {
 /* PORTE DE LA FIN */
 // Un mur ferme le couloir juste après le dernier arrêt ; la lumière est derrière sa porte à deux battants
 export const DOOR = {
-    Z             : 188,
+    Z             : 560,
     WALL_HEIGHT   : 20,   // Jusque dans la voûte
     WALL_THICKNESS: .6,
     WALL_MARGIN   : .5,   // Le mur s'enfonce un peu dans les murs des niches
@@ -1282,13 +1324,13 @@ export const DOOR = {
     OPEN_ANGLE    : Math.PI * .55, // Les battants s'ouvrent vers la lumière
     OPEN_TIME     : 2.5,
     OPEN_DELAY    : .4,   // Après la fin de l'animation du levier
-    MIST_Z_OPEN   : 230,  // Porte ouverte : le mur de brume recule derrière la lumière
+    MIST_Z_OPEN   : 602,  // Porte ouverte : le mur de brume recule derrière la lumière
 };
 
 /* LEVIER */
 // Cliquable (souris) quand on est assez près ; il bascule puis ouvre la porte
 export const LEVER = {
-    POSITION     : new Vector3(4.5, 0, 185),
+    POSITION     : new Vector3(4.5, 0, 557),
     YAW          : -Math.PI / 2,     // Il fait face au rail
     BASE_SIZE    : new Vector3(.7, .9, .5),
     HANDLE_LENGTH: 1,
@@ -1327,7 +1369,7 @@ export const HUD = {
 export const FAR_LIGHT = {
     DISTANCE       : 70,
     HEIGHT         : 6,
-    MAX_Z          : 200, // Elle s'arrête là, derrière la porte de la fin
+    MAX_Z          : 572, // Elle s'arrête là, derrière la porte de la fin
     DIAMETER       : 7,
     COLOR          : new Color3(3, 3, 2.7), // Très au-dessus de 1 : énorme halo de bloom
     LIGHT_COLOR    : Color3.FromHexString("#fff4dc"),

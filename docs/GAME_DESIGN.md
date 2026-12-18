@@ -21,6 +21,9 @@ Inspirations : *Link Click* (entrer dans une image et vivre le moment qu'elle mo
 
 Ambiance : blanc tirant sur le vert menthe pâle, quasi monochrome, rares touches chaudes au bord des lumières.
 
+- Un **très long couloir** (environ 560 m du réveil à la porte, presque 2 minutes de wagon) : on doit sentir
+  qu'on marche vers la lumière au bout, qu'elle est loin. Chaque tableau est séparé du suivant par une longue nef ;
+  après le looping, une dernière nef de près de 170 m mène tout droit à la porte.
 - Enfilade d'**arcades et de colonnes** des deux côtés, **voûte nervurée**, sol clair légèrement brillant.
 - Les ouvertures entre les colonnes **brûlent de lumière** (émissif > 1 + bloom fort).
 - **Brouillard** dense et clair ; **nappe de brume au sol** (particules larges, lentes, très transparentes).
