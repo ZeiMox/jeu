@@ -112,9 +112,10 @@ vec3 rotateAround(vec3 p, vec3 axis, float angle) {
     float s = sin(angle);
     return p * c + cross(axis, p) * s + axis * dot(axis, p) * (1.0 - c);
 }
-// Carré de la distance angulaire entre deux directions, divisée par une taille
+// Carré de la distance angulaire entre deux directions, divisée par une taille.
+// Jamais négatif : au centre d'une étoile, l'arrondi donne dot > 1, et sqrt d'un négatif = NaN (carrés noirs)
 float angle2(vec3 a, vec3 b, float size) {
-    return 2.0 * (1.0 - dot(a, b)) / (size * size);
+    return 2.0 * max(1.0 - dot(a, b), 0.0) / (size * size);
 }
 
 void main(void) {

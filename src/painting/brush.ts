@@ -112,8 +112,11 @@ class BrushPlugin extends MaterialPluginBase {
 #ifdef BRUSH
 uniform sampler2D brushSampler;
 float brushStrokes(vec3 position) {
-    vec3 weights = abs(normalize(cross(dFdx(position), dFdy(position))));
-    weights = pow(weights, vec3(4.0));
+    // Sans normalize : sur une arête très fine ou lointaine, le produit vectoriel peut être nul (NaN → carrés noirs)
+    vec3 normal = abs(cross(dFdx(position), dFdy(position)));
+    float largest = max(max(normal.x, normal.y), normal.z);
+    vec3 weights = largest > 0.0 ? normal / largest : vec3(0.0, 1.0, 0.0);
+    weights = weights * weights * weights * weights;
     weights /= weights.x + weights.y + weights.z;
     vec3 q = position / brushWorldSize;
     return (texture2D(brushSampler, q.zy).r * weights.x

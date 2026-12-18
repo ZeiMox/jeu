@@ -64,7 +64,8 @@ void main(void) {
     }
     for( int j = -RADIUS; j <= RADIUS; j++ ) {
         for( int i = -RADIUS; i <= RADIUS; i++ ) {
-            vec3 c = texture2D(textureSampler, center + vec2(float(i), float(j)) * stepSize * texelSize).rgb;
+            // Ramené entre 0 et 1 (image déjà tonemappée) : un pixel invalide (NaN) ne noircit pas tout un carré
+            vec3 c = clamp(texture2D(textureSampler, center + vec2(float(i), float(j)) * stepSize * texelSize).rgb, 0.0, 1.0);
             vec3 c2 = c * c;
             if( i <= 0 && j <= 0 ) { mean[0] += c; square[0] += c2; }
             if( i >= 0 && j <= 0 ) { mean[1] += c; square[1] += c2; }
