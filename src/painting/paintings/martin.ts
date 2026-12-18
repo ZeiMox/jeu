@@ -1,6 +1,6 @@
 import {
-    Color3, Color4, DirectionalLight, DynamicTexture, Mesh, MeshBuilder, ParticleSystem, PointLight, Scalar, StandardMaterial,
-    Texture, TransformNode, Vector3
+    Color3, Color4, DirectionalLight, DynamicTexture, type Mesh, MeshBuilder, ParticleSystem, PointLight, Scalar,
+    Texture, Vector3
 } from "@babylonjs/core";
 import { scene } from "../base.ts";
 import { DEBUG, ZONES } from "../config.ts";
@@ -11,7 +11,8 @@ import { particlesTexture } from "../particles.ts";
 import { getPlayerPosition, isPlayerGrounded, placePlayer, setCameraDistance } from "../player.ts";
 import { equipWeapon, isWeaponEquipped, weaponRoot } from "../weapon.ts";
 import { createColorShard } from "./color_shard.ts";
-import { addDemon, demonsRoot, isDemonAttacking, resetDemons } from "./martin_demons.ts";
+import { addDemon, demonsRoot, isDemonAttacking, isDemonDown, resetDemons } from "./martin_demons.ts";
+import { bossRoot, getBossFlash, isBossActive, isBossDefeated, placeBoss, resetBoss, startBoss, stopBoss } from "./martin_boss.ts";
 import { activeZone, createRandom, createZone, createZoneMaterial } from "./zone.ts";
 
 /*
@@ -21,7 +22,8 @@ import { activeZone, createRandom, createZone, createZoneMaterial } from "./zone
     la lave monte. On grimpe d'étage en étage par des escaliers de colonnes, en zigzag sur la façade,
     en repoussant les diablotins au pistolet. Toucher la lave ramène au dernier palier.
     Au loin, la silhouette géante de Satan, de dos et bras levés comme dans le tableau, voilée de brume
-    dans un halo rouge, montre où aller. Au sommet, sous les éclairs : l'éclat rouge et le cadre de sortie.
+    dans un halo rouge, montre où aller. Au sommet, sous les éclairs, deux diablotins gardent le cadre de sortie ;
+    quand ils tombent, Satan se retourne et vient combattre (paintings/martin_boss.ts). Vaincu, il laisse l'éclat rouge.
  */
 
 /* VARIABLES */
@@ -33,7 +35,7 @@ const {
     TORCH_POSITIONS, TORCH_HEIGHT, TORCH_POST_SIZE, TORCH_FLAME_SIZE, TORCH_GLOW, TORCH_LIGHT_COLOR, TORCH_INTENSITY, TORCH_RANGE, TORCH_FLICKER, TORCH_FLICKER_SPEED,
     ROCK_COUNT, ROCK_RING_MIN, ROCK_RING_MAX, ROCK_SIZE_MIN, ROCK_SIZE_MAX,
     SMOKE_CAPACITY, SMOKE_RATE, SMOKE_AREA, SMOKE_COLOR, SMOKE_SIZE_MIN, SMOKE_SIZE_MAX, SMOKE_LIFE_MIN, SMOKE_LIFE_MAX, SMOKE_SPEED,
-    LIGHTNING, SATAN, DEMON, ATMOSPHERE,
+    LIGHTNING, DEMON, ATMOSPHERE,
     EMBER_CAPACITY, EMBER_RATE, EMBER_AREA, EMBER_COLOR, EMBER_SIZE_MIN, EMBER_SIZE_MAX, EMBER_LIFE_MIN, EMBER_LIFE_MAX, EMBER_SPEED,
     SEED
 } = ZONES.MARTIN;
@@ -351,110 +353,8 @@ smoke.gravity         = Vector3.Zero();
 smoke.blendMode       = ParticleSystem.BLENDMODE_STANDARD;
 
 /* SATAN */
-// Dégradé radial (opacité) partagé par le halo et les voiles de brume
-const glowTexture = new DynamicTexture("martin.satan.glowTexture", SATAN.HALO_TEXTURE, scene, true);
-{
-    const size = SATAN.HALO_TEXTURE;
-    const context = glowTexture.getContext() as CanvasRenderingContext2D;
-    const gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    gradient.addColorStop(0, "rgba(255, 255, 255, 1)");
-    gradient.addColorStop(.45, "rgba(255, 255, 255, .45)");
-    gradient.addColorStop(1, "rgba(255, 255, 255, 0)");
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, size, size);
-    glowTexture.hasAlpha = true;
-    glowTexture.update();
-}
-// Matériau lumineux, transparent, hors du brouillard (on le voit de partout)
-function createFarMaterial(name:string, color:Color3, alpha:number, opacity:Texture | null):StandardMaterial {
-    const material = new StandardMaterial(name, scene);
-    material.diffuseColor    = Color3.Black();
-    material.specularColor   = Color3.Black();
-    material.emissiveColor   = color;
-    material.disableLighting = true;
-    material.fogEnabled      = false;
-    material.alpha           = alpha;
-    material.opacityTexture  = opacity;
-    material.backFaceCulling = false;
-    return material;
-}
-// Silhouette : figure faite de pièces simples (hauteur 1), vue de dos, bras levés en V, lance et bouclier
-function createSatanFigure():Mesh {
-    const parts:Mesh[] = [];
-    const add = (mesh:Mesh, x:number, y:number, z:number, rotationZ = 0, rotationX = 0) => {
-        mesh.position.set(x, y, z);
-        mesh.rotation.set(rotationX, 0, rotationZ);
-        parts.push(mesh);
-    };
-    // Jambes, un peu écartées
-    for( const side of [-1, 1] ) {
-        add(MeshBuilder.CreateCylinder("martin.satan.leg", { diameterTop:.075, diameterBottom:.045, height:.46, tessellation:8 }, scene),
-            side * .055, .23, 0, side * .08);
-    }
-    // Torse large aux épaules, et cape qui tombe dans le dos (côté du joueur)
-    const torso = MeshBuilder.CreateCylinder("martin.satan.torso", { diameterTop:.22, diameterBottom:.12, height:.32, tessellation:10 }, scene);
-    torso.scaling.z = .6;
-    add(torso, 0, .6, 0);
-    const cape = MeshBuilder.CreateCylinder("martin.satan.cape", { diameterTop:.24, diameterBottom:.36, height:.56, tessellation:10 }, scene);
-    cape.scaling.z = .22;
-    add(cape, 0, .47, -.05, 0, -.08);
-    // Tête casquée, avec un cimier
-    add(MeshBuilder.CreateSphere("martin.satan.head", { diameter:.1, segments:8 }, scene), 0, .82, 0);
-    add(MeshBuilder.CreateCylinder("martin.satan.crest", { diameterTop:0, diameterBottom:.04, height:.09, tessellation:6 }, scene), 0, .9, -.01);
-    // Bras levés : chacun part de l'épaule, en V vers le ciel
-    const raise = .55;
-    const hands = [-1, 1].map(side => {
-        const shoulder = new Vector3(side * .1, .73, 0);
-        const direction = new Vector3(side * Math.sin(raise), Math.cos(raise), 0);
-        const length = .34;
-        const center = shoulder.add(direction.scale(length / 2));
-        add(MeshBuilder.CreateCylinder("martin.satan.arm", { diameterTop:.04, diameterBottom:.055, height:length, tessellation:8 }, scene),
-            center.x, center.y, center.z, -side * raise);
-        return shoulder.add(direction.scale(length));
-    });
-    // Bouclier rond dans la main gauche, lance dressée dans la droite
-    const shield = MeshBuilder.CreateCylinder("martin.satan.shield", { diameter:.2, height:.02, tessellation:16 }, scene);
-    add(shield, hands[0].x - .02, hands[0].y, hands[0].z, .4, Math.PI / 2);
-    add(MeshBuilder.CreateCylinder("martin.satan.spear", { diameter:.012, height:.9, tessellation:5 }, scene),
-        hands[1].x, hands[1].y + .1, hands[1].z, -.12);
-    add(MeshBuilder.CreateCylinder("martin.satan.spearHead", { diameterTop:0, diameterBottom:.035, height:.08, tessellation:5 }, scene),
-        hands[1].x - .055, hands[1].y + .58, hands[1].z, -.12);
-    return Mesh.MergeMeshes(parts, true)!;
-}
-const satanRoot = new TransformNode("martin.satan", scene);
-satanRoot.position.copyFrom(SATAN.POSITION);
-satanRoot.parent = root;
-const satan = createSatanFigure();
-satan.name = "martin.satan.figure";
-satan.scaling.setAll(SATAN.HEIGHT);
-satan.material   = createFarMaterial("martin.satan.material", SATAN.COLOR, SATAN.ALPHA, null);
-satan.isPickable = false;
-satan.parent     = satanRoot;
-// Double un peu plus grand et plus transparent : un contour trouble
-const satanBlur = satan.clone("martin.satan.blur");
-satanBlur.scaling.setAll(SATAN.HEIGHT * SATAN.BLUR_SCALE);
-satanBlur.position.y = -SATAN.HEIGHT * (SATAN.BLUR_SCALE - 1) / 2;
-satanBlur.material   = createFarMaterial("martin.satan.blurMaterial", SATAN.COLOR, SATAN.BLUR_ALPHA, null);
-// Halo rouge derrière lui : il se découpe dessus et attire l'œil
-const haloMaterial = createFarMaterial("martin.satan.haloMaterial", SATAN.HALO_COLOR.clone(), 1, glowTexture);
-const halo = MeshBuilder.CreatePlane("martin.satan.halo", { size:SATAN.HEIGHT * SATAN.HALO_SIZE }, scene);
-halo.position.set(0, SATAN.HEIGHT * .6, SATAN.HEIGHT * .15);
-halo.material   = haloMaterial;
-halo.isPickable = false;
-halo.parent     = satanRoot;
-// Voiles de brume tout autour, qui dérivent lentement
-const mistMaterial = createFarMaterial("martin.satan.mistMaterial", SATAN.MIST_COLOR, SATAN.MIST_ALPHA, glowTexture);
-const mists = Array.from({ length:SATAN.MIST_COUNT }, (_, i) => {
-    const size = SATAN.MIST_SIZE_MIN + random() * (SATAN.MIST_SIZE_MAX - SATAN.MIST_SIZE_MIN);
-    const mist = MeshBuilder.CreatePlane(`martin.satan.mist.${i}`, { size }, scene);
-    const base = new Vector3((random() - .5) * SATAN.HEIGHT * .9, random() * SATAN.HEIGHT * .75, (random() - .6) * SATAN.HEIGHT * .3);
-    mist.position.copyFrom(base);
-    mist.billboardMode = Mesh.BILLBOARDMODE_ALL;
-    mist.material      = mistMaterial;
-    mist.isPickable    = false;
-    mist.parent        = satanRoot;
-    return { mist, base, phase:random() * Math.PI * 2 };
-});
+// Phare au loin, puis boss de fin (paintings/martin_boss.ts)
+bossRoot.parent = root;
 
 /* ÉCLAIRS */
 // Quelques formes d'éclair (tube en zigzag du ciel vers la lave), une seule visible pendant un flash
@@ -525,13 +425,18 @@ for( let terrace = 1; terrace < STOREYS; terrace++ ) {
         addDemon(new Vector3(Scalar.Lerp(from.x, to.x, t), terraceY(terrace) + DEMON.HOVER, from.z));
     }
 }
+// Ceux du sommet : leur chute déclenche le combat contre Satan
+const roofDemons:number[] = [];
 for( let i = 0; i < DEMON.ROOF_COUNT; i++ ) {
     const side = i % 2 === 0 ? -1 : 1;
-    addDemon(roofCenter.add(new Vector3(side * WIDTHS[STOREYS - 1] / 4, DEMON.HOVER, -TERRACE_DEPTH / 4)));
+    roofDemons.push(addDemon(roofCenter.add(new Vector3(side * WIDTHS[STOREYS - 1] / 4, DEMON.HOVER, -TERRACE_DEPTH / 4))));
 }
+// Arène du combat : le toit ; on y reprend au point de reprise du sommet
+placeBoss(roofCenter, checkpoints[STOREYS].position, checkpoints[STOREYS].yaw);
 
 /* ÉCLAT ROUGE */
-createColorShard(martinZone, SHARD_POSITION);
+// Il n'apparaît qu'une fois Satan vaincu
+createColorShard(martinZone, SHARD_POSITION, isBossDefeated);
 
 /* LAVE QUI MONTE */
 // Position du joueur dans le repère de la zone
@@ -595,19 +500,10 @@ hooksRenderLoop.set('martin.animate', (dt:number) => {
         light.intensity = TORCH_INTENSITY * flicker;
         flame.scaling.setAll(flicker);
     }
-    // Satan
-    satanRoot.rotation.z = Math.sin(time * SATAN.SWAY_SPEED) * SATAN.SWAY;
-    SATAN.HALO_COLOR.scaleToRef(1 + Math.sin(time * SATAN.SWAY_SPEED * 3) * SATAN.HALO_PULSE, haloMaterial.emissiveColor);
-    for( const { mist, base, phase } of mists ) {
-        // Dérive surtout horizontale, un peu verticale, à un rythme décalé
-        mist.position.set(
-            base.x + Math.sin(time * SATAN.MIST_SPEED + phase) * SATAN.MIST_DRIFT,
-            base.y + Math.sin(time * SATAN.MIST_SPEED * .7 + phase) * SATAN.MIST_DRIFT * .4,
-            base.z
-        );
-    }
+    // Combat contre Satan : il commence quand les diablotins du sommet sont abattus, le joueur sur le toit
+    if( !hasColor("martin") && checkpoint === STOREYS && roofDemons.every(isDemonDown) ) startBoss();
     // Éclairs, au sommet
-    const flash = updateLightning(dt, player.y > ROOF_Y - LIGHTNING.START_BELOW);
+    const flash = Math.max(updateLightning(dt, player.y > ROOF_Y - LIGHTNING.START_BELOW), getBossFlash());
     lightningLight.intensity = flash * LIGHTNING.INTENSITY;
     ATMOSPHERE.FOG_COLOR.addToRef(LIGHTNING.FOG_FLASH.scale(flash), scene.fogColor);
     scene.clearColor.set(scene.fogColor.r, scene.fogColor.g, scene.fogColor.b, 1);
@@ -624,6 +520,7 @@ martinZone.onEnter.push(() => {
     martinZone.spawnYaw = checkpoints[checkpoint].yaw;
     nextLightning = 0;
     resetDemons();
+    resetBoss(hasColor("martin"));
     setCameraDistance(CAM_DISTANCE);
     embers.start();
     smoke.start();
@@ -634,6 +531,7 @@ martinZone.onEnter.push(() => {
     }
 });
 martinZone.onExit.push(() => {
+    stopBoss();
     setCameraDistance(null);
     embers.stop();
     embers.reset();
@@ -647,7 +545,12 @@ hudMessages.set('martin.story', () => {
     if( activeZone !== martinZone ) return null;
     if( elapsed < INTRO_TIME ) return "Pandémonium · John Martin, 1841";
     if( burnedTime < BURNED_TIME ) return "La lave t'a rattrapé… retour au dernier palier";
-    if( checkpoint === STOREYS ) return hasColor("martin") ? "Le cadre est là : fuis l'enfer" : "Prends l'éclat rouge et fuis par le cadre";
+    if( checkpoint === STOREYS ) {
+        if( hasColor("martin") ) return "Le cadre est là : fuis l'enfer";
+        if( isBossDefeated() ) return "Prends l'éclat rouge et fuis par le cadre";
+        if( isBossActive() ) return null;
+        return "Abats les deux diablotins qui gardent le sommet";
+    }
     const player = playerLocal();
     if( player.y - lavaY < LAVA_RISE.WARN_GAP && elapsed > LAVA_RISE.DELAY ) return "La lave monte ! Vite, plus haut !";
     if( isDemonAttacking() ) return isWeaponEquipped() ? "[Clic] Repousse les diablotins à la peinture" : "Les diablotins te barrent la route !";

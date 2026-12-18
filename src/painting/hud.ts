@@ -84,7 +84,38 @@ Object.assign(modesBox.style, {
 });
 layer.appendChild(modesBox);
 
+// Combat : nom et barre de vie du boss en haut au centre, vies du joueur dessous
+const bossBox = document.createElement("div");
+Object.assign(bossBox.style, {
+    position:"absolute", top:"18px", left:"50%", width:"min(460px, 60%)", transform:"translateX(-50%)",
+    display:"none", textAlign:"center", fontSize:"18px", letterSpacing:".12em",
+});
+const bossName = document.createElement("div");
+const bossTrack = document.createElement("div");
+Object.assign(bossTrack.style, {
+    height:"10px", marginTop:"6px", borderRadius:"5px", overflow:"hidden",
+    border:`1px solid ${TEXT_COLOR}`, background:"rgba(0, 0, 0, .45)", boxShadow:"0 0 8px rgba(0, 0, 0, .6)",
+});
+const bossFill = document.createElement("div");
+Object.assign(bossFill.style, {
+    height:"100%", width:"100%", background:"linear-gradient(90deg, #6e0b05, #ff5a1a, #ffd27a)", transition:"width .25s",
+});
+bossTrack.appendChild(bossFill);
+const livesRow = document.createElement("div");
+Object.assign(livesRow.style, { marginTop:"8px", fontSize:"15px", letterSpacing:".2em" });
+bossBox.append(bossName, bossTrack, livesRow);
+layer.appendChild(bossBox);
+
 /* CONTRÔLES */
+// Combat contre un boss : son nom, sa vie (0 à 1), les vies du joueur ; null pour cacher
+export type HudBoss = { name:string, health:number, lives:number, maxLives:number };
+export function setBossBar(boss:HudBoss | null):void {
+    bossBox.style.display = boss ? "block" : "none";
+    if( !boss ) return;
+    bossName.textContent = boss.name;
+    bossFill.style.width = `${Math.max(boss.health, 0) * 100}%`;
+    livesRow.textContent = "✦".repeat(boss.lives) + "✧".repeat(Math.max(boss.maxLives - boss.lives, 0));
+}
 // Modes de tir : liste (touche, nom, couleur de la pastille) et mode choisi ; null pour cacher
 export type HudShotMode = { key:string, label:string, color:Color3 };
 export function setShotModes(modes:HudShotMode[] | null, selected:number = 0):void {

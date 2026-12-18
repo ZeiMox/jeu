@@ -2,7 +2,7 @@ import {
     type AbstractMesh, Color3, Color4, type Mesh, MeshBuilder, ParticleSystem, Ray, StandardMaterial, TransformNode, Vector3
 } from "@babylonjs/core";
 import { scene } from "./base.ts";
-import { WEAPON } from "./config.ts";
+import { WEAPON, type WeaponMode } from "./config.ts";
 import { type Keys, hooksKeyboard } from "./controls/keyboard.ts";
 import { hooksMouseClick, hooksMouseWheel } from "./controls/mouse.ts";
 import { hooksRenderLoop } from "./controls/refresh.ts";
@@ -23,7 +23,7 @@ import { setCrosshair, setShotModes } from "./hud.ts";
 /* TYPES */
 // Un tir : son mode et sa couleur
 export type Shot = { mode:string, color:Color3 };
-type Projectile = { mesh:Mesh; velocity:Vector3; age:number; shot:Shot; sky:boolean };
+type Projectile = { mesh:Mesh; velocity:Vector3; age:number; shot:Shot; sky:boolean; homing:boolean };
 
 /* VARIABLES */
 // Configurations
@@ -31,7 +31,7 @@ const {
     BODY_SIZE, BARREL_LENGTH, BARREL_RADIUS, TANK_RADIUS, GRIP_SIZE, BODY_COLOR, DEFAULT_PAINT, PAINT_GLOW,
     HAND_POSITION, FIRE_DELAY, SPEED, GRAVITY, AIM_RANGE, PROJECTILE_SIZE, PROJECTILE_LIFE, MAX_PROJECTILES,
     SPLASH_COUNT, SPLASH_CAPACITY, SPLASH_SIZE_MIN, SPLASH_SIZE_MAX, SPLASH_LIFE_MIN, SPLASH_LIFE_MAX,
-    SPLASH_POWER_MIN, SPLASH_POWER_MAX, SPLASH_GRAVITY, MODES, PALETTE, SKY_SHOT_TIME
+    SPLASH_POWER_MIN, SPLASH_POWER_MAX, SPLASH_GRAVITY, PALETTE, SKY_SHOT_TIME, HOMING_CONE, HOMING_TURN, HOMING_RANGE
 } = WEAPON;
 // Mode utilisé quand le tableau ne propose pas de modes
 const DEFAULT_MODE = "color";
@@ -39,6 +39,8 @@ const DEFAULT_MODE = "color";
 export const weaponHits:Map<string, (mesh:AbstractMesh, point:Vector3, shot:Shot) => void> = new Map();
 // Hooks appelés quand un tir part dans le vide : direction du tir (monde), tir
 export const weaponSkyHits:Map<string, (direction:Vector3, shot:Shot) => void> = new Map();
+// Hooks qui donnent les cibles des tirs à tête chercheuse (positions dans le monde)
+export const weaponTargets:Map<string, () => Vector3[]> = new Map();
 // États
 let equipped = false;
 // Premier tir effectué
@@ -46,7 +48,7 @@ let fired = false;
 let cooldown = 0;
 const projectiles:Projectile[] = [];
 const paint = DEFAULT_PAINT.clone();
-let modesEnabled = false;
+let modes:WeaponMode[] | null = null; // Modes proposés par le tableau en cours (null : tir simple)
 let modeIndex    = 0;
 let paletteIndex = 0;
 
@@ -120,31 +122,31 @@ function splashAt(point:Vector3, color:Color3):void {
 /* MODES DE TIR */
 // Couleur du prochain tir d'un mode (mode Couleur : la couleur suivante de la palette)
 function getModeColor(index:number):Color3 {
-    return MODES[index].COLOR ?? PALETTE[paletteIndex % PALETTE.length];
+    return modes?.[index].COLOR ?? PALETTE[paletteIndex % PALETTE.length];
 }
 // Met à jour la barre des modes du HUD
 function showModes():void {
-    setShotModes(modesEnabled
-        ? MODES.map(({ LABEL }, i) => ({ key:String(i + 1), label:LABEL, color:getModeColor(i) }))
+    setShotModes(modes
+        ? modes.map(({ LABEL }, i) => ({ key:String(i + 1), label:LABEL, color:getModeColor(i) }))
         : null, modeIndex);
 }
 // Choisit un mode
 function selectMode(index:number):void {
-    if( !modesEnabled || index === modeIndex ) return;
+    if( !modes || index === modeIndex ) return;
     modeIndex = index;
     showModes();
 }
-// Clavier : touches 1 / 2 / 3
+// Clavier : touches 1 / 2 / 3… selon le rang du mode
 function readModeKeys(keys:Keys):void {
-    if( !modesEnabled || !equipped ) return;
-    MODES.forEach(({ KEYS }, i) => {
-        if( KEYS.some(code => keys[code]) ) selectMode(i);
+    if( !modes || !equipped ) return;
+    modes.forEach((_, i) => {
+        if( keys[`Digit${i + 1}`] || keys[`Numpad${i + 1}`] ) selectMode(i);
     });
 }
 // Molette : mode suivant / précédent
 function scrollMode(direction:number):void {
-    if( !modesEnabled || !equipped ) return;
-    selectMode((modeIndex + direction + MODES.length) % MODES.length);
+    if( !modes || !equipped ) return;
+    selectMode((modeIndex + direction + modes.length) % modes.length);
 }
 
 /* TIR */
@@ -161,10 +163,12 @@ function fire():void {
     const sky = !(hit?.hit && hit.pickedPoint);
     const target = sky ? aim.origin.add(aim.direction.scale(AIM_RANGE)) : hit!.pickedPoint!;
     // Le tir : mode choisi et sa couleur (la palette avance à chaque tir en mode Couleur)
-    const shot:Shot = modesEnabled
-        ? { mode:MODES[modeIndex].NAME, color:getModeColor(modeIndex).clone() }
+    const mode = modes?.[modeIndex] ?? null;
+    const shot:Shot = mode
+        ? { mode:mode.NAME, color:getModeColor(modeIndex).clone() }
         : { mode:DEFAULT_MODE, color:paint.clone() };
-    if( modesEnabled && MODES[modeIndex].COLOR === null ) {
+    const homing = mode?.HOMING ?? false;
+    if( mode && mode.COLOR === null ) {
         paletteIndex++;
         showModes();
     }
@@ -177,7 +181,11 @@ function fire():void {
     material.emissiveColor = shot.color.scale(PAINT_GLOW);
     mesh.material   = material;
     mesh.isPickable = false;
-    projectiles.push({ mesh, velocity:target.subtract(start).normalize().scale(SPEED), age:0, shot, sky });
+    // Vers la cible ; la boule retombe en vol : elle part un peu plus haut pour arriver là où vise le viseur
+    const toTarget = target.subtract(start);
+    const velocity = toTarget.normalizeToNew().scale(SPEED);
+    if( !sky && !homing ) velocity.y += GRAVITY * toTarget.length() / SPEED / 2;
+    projectiles.push({ mesh, velocity, age:0, shot, sky:sky && !homing, homing });
     // Trop de projectiles en vol : le plus ancien disparaît
     if( projectiles.length > MAX_PROJECTILES ) removeProjectile(0);
 }
@@ -186,6 +194,32 @@ function removeProjectile(index:number):void {
     const [projectile] = projectiles.splice(index, 1);
     projectile.mesh.material?.dispose();
     projectile.mesh.dispose();
+}
+// Tête chercheuse : la cible la mieux alignée dans le cône de recherche ; la direction tourne vers elle
+const toCandidate = Vector3.Zero();
+function steer(projectile:Projectile, dt:number):void {
+    const position = projectile.mesh.position;
+    const heading  = projectile.velocity.normalizeToNew();
+    let best:Vector3 | null = null;
+    let bestAngle = HOMING_CONE;
+    for( const getTargets of weaponTargets.values() ) {
+        for( const target of getTargets() ) {
+            target.subtractToRef(position, toCandidate);
+            const distance = toCandidate.length();
+            if( distance < 1e-3 || distance > HOMING_RANGE ) continue;
+            const angle = Math.acos(Math.min(Vector3.Dot(heading, toCandidate) / distance, 1));
+            if( angle < bestAngle ) {
+                bestAngle = angle;
+                best = target;
+            }
+        }
+    }
+    if( !best ) return;
+    // Rotation de la direction vers la cible, bornée par le virage maximal
+    const wanted = best.subtract(position).normalize();
+    const t = Math.min(HOMING_TURN * dt / Math.max(bestAngle, 1e-3), 1);
+    Vector3.LerpToRef(heading, wanted, t, heading);
+    heading.normalize().scaleToRef(SPEED, projectile.velocity);
 }
 // Vol des projectiles : gravité, impact sur le décor (rayon entre deux positions)
 const flightRay = new Ray(Vector3.Zero(), Vector3.Forward(), 1);
@@ -201,7 +235,9 @@ function updateProjectiles(dt:number):void {
             removeProjectile(i);
             continue;
         }
-        if( !projectile.sky ) projectile.velocity.y -= GRAVITY * dt;
+        // Tête chercheuse : vire vers la cible la plus proche de sa direction ; sinon la boule retombe
+        if( projectile.homing ) steer(projectile, dt);
+        else if( !projectile.sky ) projectile.velocity.y -= GRAVITY * dt;
         const step = projectile.velocity.scale(dt);
         flightRay.origin.copyFrom(projectile.mesh.position);
         flightRay.length = step.length();
@@ -234,9 +270,10 @@ export function equipWeapon():void {
     setCrosshair(true);
     showModes();
 }
-// Active / désactive les modes de tir (un tableau qui les propose, à son entrée et à sa sortie)
-export function setWeaponModes(enabled:boolean):void {
-    modesEnabled = enabled;
+// Modes de tir proposés par un tableau (à son entrée, ou au début d'un combat) ; null : tir simple
+export function setWeaponModes(list:WeaponMode[] | null):void {
+    modes = list && list.length > 0 ? list : null;
+    modeIndex = 0;
     if( equipped ) showModes();
 }
 export function isWeaponEquipped():boolean {

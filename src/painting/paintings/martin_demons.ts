@@ -78,8 +78,8 @@ function part(source:Mesh, demon:TransformNode, position:Vector3, rotation = Vec
     instance.scaling.copyFrom(scaling);
     return instance;
 }
-// Un diablotin à sa place (repère de la zone)
-export function addDemon(home:Vector3):void {
+// Un diablotin à sa place (repère de la zone) ; renvoie son numéro
+export function addDemon(home:Vector3):number {
     const i = demons.length;
     const root = new TransformNode(`demons.${i}`, scene);
     root.parent = demonsRoot;
@@ -104,6 +104,7 @@ export function addDemon(home:Vector3):void {
     root.position.copyFrom(home);
     root.scaling.setAll(SIZE);
     demons.push({ root, parts, wings, home:home.clone(), phase:random() * Math.PI * 2, hits:0, cooldown:0, pulse:0, dying:-1, attacking:false });
+    return i;
 }
 // À chaque entrée dans le tableau, tous reviennent à leur place, vivants
 export function resetDemons():void {
@@ -198,6 +199,10 @@ export function hitDemon(mesh:AbstractMesh):void {
         burstEmitter.copyFrom(demon.root.getAbsolutePosition());
         burst.manualEmitCount = BURST;
     }
+}
+// Ce diablotin est-il abattu ?
+export function isDemonDown(index:number):boolean {
+    return demons[index].dying >= 0;
 }
 // Un diablotin fonce-t-il sur le joueur ? (aide du HUD)
 export function isDemonAttacking():boolean {

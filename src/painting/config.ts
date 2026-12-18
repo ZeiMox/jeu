@@ -853,6 +853,92 @@ export const ZONES = {
             SWAY      : .015,   // Léger balancement (rad)
             SWAY_SPEED: .25,
         },
+        // Satan, boss de fin : quand les deux diablotins du sommet sont abattus, il se retourne, quitte le lointain
+        // et vient voler devant le toit (jamais au-dessus du joueur : la caméra ne peut pas regarder si haut).
+        // Auréole « sainte » côté enfer. Il lance des éclairs (zone annoncée au sol) et des boules de feu
+        // (à esquiver ou à abattre). 20 tirs le terrassent. Positions dans le repère du centre du toit, +Z = devant.
+        BOSS: {
+            NAME         : "Satan",
+            HEALTH       : 20,
+            SCALE        : .24,    // Taille pendant le combat, par rapport à sa taille de phare (SATAN.HEIGHT)
+            ARRIVAL_TIME : 5,     // Vol du lointain jusqu'au toit (s)
+            // Vol : arc devant le toit, distance et hauteur des pieds (sous le toit : le corps dépasse, la tête reste visible)
+            ARC          : .85,   // Amplitude de l'arc (rad, de part et d'autre de +Z)
+            ARC_SPEED    : .045,   // Lent : un tir met ~2 s à l'atteindre (l'étoile guide, elle, ne le rate pas)
+            DISTANCE     : 58,
+            DISTANCE_SWING: 8,
+            HEIGHT       : -5,
+            HEIGHT_SWING : 3,
+            BOB_SPEED    : .5,
+            FACE_SPEED   : 2,     // Vitesse à laquelle il se tourne vers le joueur (rad / s)
+            HITBOX       : new Vector3(.5, .7, .36),  // Zone de touche : le corps (fraction de la hauteur), généreuse car il vole loin
+            HITBOX_Y     : .62,
+            HIT_FLASH    : .25,   // Il rougeoit un instant quand il est touché (s)
+            HIT_COLOR    : new Color3(1.6, .35, .08),
+            // Auréole : anneau de feu doré derrière la tête, rayons qui tournent
+            AURA_COLOR   : new Color3(2.2, .9, .25),
+            AURA_RADIUS  : .2,    // Fraction de la hauteur
+            AURA_THICKNESS: .012,
+            AURA_Y       : .86,
+            RAYS         : 14,
+            RAY_LENGTH   : .42,
+            RAY_WIDTH    : .018,
+            RAY_ALPHA    : .55,
+            RAY_SPEED    : .15,   // Rotation des rayons (rad / s)
+            EYE_GLOW     : new Color3(3, .8, .15),
+            // Attaques : une toutes les DELAY secondes, plus vite quand il est à moins de la moitié de sa vie
+            FIRST_DELAY  : 2.5,
+            DELAY        : 2.6,
+            DELAY_ENRAGED: 1.7,
+            LIGHTNING_CHANCE: .45, // Part des éclairs (le reste : boules de feu)
+            // Boules de feu : lancées depuis sa main vers le joueur
+            FIREBALL_SPEED : 15,
+            FIREBALL_SPEED_ENRAGED: 19,
+            FIREBALL_VOLLEY: 2,     // Par attaque (3 enragé)
+            FIREBALL_GAP   : .5,    // Entre deux boules d'une même salve (s)
+            FIREBALL_SPREAD: 1.5,   // Visée un peu au hasard autour du joueur
+            FIREBALL_RADIUS: .6,
+            FIREBALL_LIFE  : 8,
+            FIREBALL_MAX   : 8,
+            FIREBALL_COLOR : new Color3(2.2, .42, .06),
+            FIREBALL_HIT   : 1.2,   // Distance de contact avec le joueur
+            FIREBALL_BLAST : 2,     // Explosion au sol : rayon qui touche le joueur
+            HAND         : new Vector3(.3, .95, .05), // Main levée d'où partent les boules (fraction de la hauteur)
+            // Éclairs ciblés : un cercle rouge annonce la frappe sous le joueur, puis la foudre tombe
+            STRIKE_WARNING: 1.4,
+            STRIKE_WARNING_ENRAGED: 1.1,
+            STRIKE_RADIUS : 2.6,
+            STRIKE_COUNT  : 1,      // Par attaque (3 enragé, autour du joueur)
+            STRIKE_SPREAD : 4.5,
+            STRIKE_TIME   : .35,    // Durée visible de la foudre
+            STRIKE_HEIGHT : 60,
+            BOLT_RADIUS   : .2,
+            WARNING_COLOR : new Color3(1.6, .15, .05),
+            WARNING_ALPHA : .45,
+            // Joueur : vies pendant le combat ; à zéro, le combat reprend depuis le début (pas de game over)
+            LIVES        : 5,
+            INVULNERABLE : 1.5,     // Après un coup (s)
+            PUSH         : 6,
+            PUSH_UP      : 3,
+            DEFEATED_TIME: 3,       // Combat perdu : pause avant de reprendre
+            // Couleurs du pistolet pendant le combat, une par tableau déjà traversé, chacune avec son sens :
+            // le vent des sommets de Friedrich balaie les boules de feu et fait reculer Satan ;
+            // l'étoile de Van Gogh guide le tir vers sa cible
+            MODES: [
+                { NAME: "wind",  LABEL: "Vent des sommets", COLOR: Color3.FromHexString("#6fbf5a"), PAINTING: "friedrich" },
+                { NAME: "guide", LABEL: "Étoile guide",     COLOR: Color3.FromHexString("#f2c230"), PAINTING: "vangogh", HOMING: true },
+            ],
+            WIND_RADIUS  : 9,       // Boules de feu balayées autour de l'impact
+            WIND_STAGGER : 2,       // Satan touché par le vent : attaque suivante retardée (s)
+            WIND_PUSH    : 10,      // … et il recule (unités, puis revient)
+            PUSH_RETURN  : .5,      // Retour après le recul (par seconde)
+            PUSH_EASE    : 2.5,     // Vitesse à laquelle il recule (par seconde)
+            // Mort : il retombe dans l'abîme en s'éteignant
+            DEATH_TIME   : 4.5,
+            DEATH_SINK   : 40,
+            BURST        : 120,
+            BURST_COLOR  : new Color4(1, .45, .1, 1),
+        },
         // Diablotins : sur chaque terrasse et au sommet ; ils foncent sur le joueur qui passe près d'eux,
         // le repoussent au contact ; deux tirs de peinture les abattent
         DEMON: {
@@ -922,6 +1008,8 @@ export const COLORS = {
 };
 
 /* PISTOLET À PEINTURE */
+// Un mode de tir, proposé par un tableau : nom (lu par les impacts), étiquette du HUD, couleur, tête chercheuse
+export type WeaponMode = { NAME:string, LABEL:string, COLOR:Color3 | null, HOMING?:boolean };
 export const WEAPON = {
     // Forme
     BODY_SIZE     : new Vector3(.14, .2, .42),
@@ -956,15 +1044,19 @@ export const WEAPON = {
     SPLASH_POWER_MIN: 2,
     SPLASH_POWER_MAX: 5,
     SPLASH_GRAVITY: new Vector3(0, -9, 0),
-    // Modes de tir, proposés par certains tableaux (La Nuit étoilée) : touches 1 / 2 / 3 ou molette.
-    // COLOR null : le tir prend la couleur suivante de la palette
+    // Modes de tir de La Nuit étoilée : touches 1 / 2 / 3 (selon leur rang) ou molette.
+    // COLOR null : le tir prend la couleur suivante de la palette ; HOMING : le tir file vers la cible la plus proche
     MODES: [
-        { NAME: "swirl", LABEL: "Tourbillon", KEYS: ["Digit1", "Numpad1"], COLOR: Color3.FromHexString("#a9c8ff") as Color3 | null },
-        { NAME: "star",  LABEL: "Étoile",     KEYS: ["Digit2", "Numpad2"], COLOR: new Color3(1, .88, .4) as Color3 | null },
-        { NAME: "color", LABEL: "Couleur",    KEYS: ["Digit3", "Numpad3"], COLOR: null as Color3 | null },
-    ],
+        { NAME: "swirl", LABEL: "Tourbillon", COLOR: Color3.FromHexString("#a9c8ff") as Color3 | null },
+        { NAME: "star",  LABEL: "Étoile",     COLOR: new Color3(1, .88, .4) as Color3 | null },
+        { NAME: "color", LABEL: "Couleur",    COLOR: null as Color3 | null },
+    ] as WeaponMode[],
     PALETTE: ["#1f3c8f", "#f2c62e", "#5b8fd6", "#efe6c4", "#2c6b63", "#e58a2b", "#7ab3e8"].map(hex => Color3.FromHexString(hex)),
     SKY_SHOT_TIME : .6,    // Tir dans le vide : la boule file droit, puis « touche » le ciel après ce délai (s)
+    // Tirs à tête chercheuse : cône de recherche autour de leur direction (rad), virage maximal (rad / s), portée
+    HOMING_CONE   : .7,
+    HOMING_TURN   : 4,
+    HOMING_RANGE  : 90,
 };
 
 /* RAILS */

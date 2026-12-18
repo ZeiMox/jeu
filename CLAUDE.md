@@ -15,7 +15,7 @@ Après le 3ᵉ tableau, un **levier** ouvre la **porte** derrière laquelle se t
 Tableaux, dans cet ordre :
 1. *Le Voyageur contemplant une mer de nuages* (Friedrich) → **vert**. Tutoriel : ascension d'une montagne dans la mer de nuages, rafales de vent, plan du voyageur au sommet, pistolet à peinture.
 2. *La Nuit étoilée* (Van Gogh) → **jaune/bleu**. Atelier libre : le tableau vivant se fige en toile écrue ; le pistolet (modes tourbillon / étoile / couleur) lui redonne vie où l'on tire. Sortie au choix après 2 min.
-3. *Pandémonium* (John Martin) → **rouge**. Fuir l'enfer : gravir le palais par des escaliers de colonnes, la lave qui monte aux trousses, diablotins à repousser au pistolet, Satan géant en phare. Sortie au sommet, sous les éclairs.
+3. *Pandémonium* (John Martin) → **rouge**. Fuir l'enfer : gravir le palais par des escaliers de colonnes, la lave qui monte aux trousses, diablotins à repousser au pistolet, Satan géant en phare. Au sommet, sous les éclairs : **Satan, boss de fin** (foudre annoncée au sol, boules de feu, 20 tirs ; les couleurs des tableaux deviennent des tirs spéciaux).
 
 ## Dépôt Git
 
@@ -101,6 +101,8 @@ src/
       friedrich.ts
       vangogh.ts
       martin.ts
+      martin_demons.ts    diablotins des terrasses
+      martin_boss.ts      Satan : phare au loin, puis boss de fin (vol, auréole, foudre, boules de feu)
     game/
       wagon_board.ts      monter / descendre avec E
       wagon_onRails.ts    déplacement, arrêts devant les tableaux, limite de progression
@@ -164,7 +166,7 @@ src/
 ## Contrôles
 
 ZQSD + flèches (déplacement) · souris (caméra, pointer lock au clic) · Espace (saut) ·
-E (monter/descendre, ramasser, entrer/sortir d'un tableau) · clic gauche (tirer) · 1/2/3 ou molette (mode de tir, Van Gogh) · clic sur le levier.
+E (monter/descendre, ramasser, entrer/sortir d'un tableau) · clic gauche (tirer) · 1/2/3 ou molette (mode de tir : Van Gogh, combat contre Satan) · clic sur le levier.
 
 ## Feuille de route
 

@@ -3,7 +3,7 @@ import {
     Vector3, VertexBuffer, VertexData
 } from "@babylonjs/core";
 import { scene } from "../base.ts";
-import { DEBUG, ZONES } from "../config.ts";
+import { DEBUG, WEAPON, ZONES } from "../config.ts";
 import { hooksRenderLoop } from "../controls/refresh.ts";
 import { hasColor } from "../game/color_progress.ts";
 import { hudMessages } from "../hud.ts";
@@ -597,9 +597,9 @@ vangoghZone.onEnter.push(() => {
         weaponRoot.setEnabled(true);
         equipWeapon();
     }
-    setWeaponModes(true);
+    setWeaponModes(WEAPON.MODES);
 });
-vangoghZone.onExit.push(() => setWeaponModes(false));
+vangoghZone.onExit.push(() => setWeaponModes(null));
 
 /* HUD */
 // Titre pendant le tableau vivant, puis l'invitation à peindre, puis la sortie

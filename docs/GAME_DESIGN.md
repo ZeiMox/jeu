@@ -88,8 +88,22 @@ liberté : on est en enfer et il faut **s'en échapper**. Jeu linéaire, plus pr
   deux tirs de peinture les abattent.
 - **Satan**, silhouette géante de dos, bras levés, lance et bouclier, comme dans le tableau : il se dresse
   derrière le palais dans un halo rouge, un peu trouble, voilé de brume. C'est le phare qui montre où aller.
-- **Au sommet** : les éclairs frappent autour du toit ; l'éclat rouge et le cadre de sortie y attendent.
-  Si l'on revient dans le tableau après l'avoir pris, on arrive directement au sommet.
+- **Au sommet** : les éclairs frappent autour du toit ; deux diablotins gardent le cadre de sortie.
+- **Boss de fin : Satan.** Quand les deux diablotins du sommet tombent, il se retourne, quitte le lointain et vient
+  voler en arc devant le toit, jamais au-dessus du joueur (la caméra ne peut pas regarder si haut). Une **auréole
+  de feu** tourne derrière sa tête : une aura divine, mais côté enfer. Ses attaques :
+  - la **foudre** : un cercle rouge annonce où elle va tomber, sous le joueur ; il faut en sortir ;
+  - des **boules de feu** lancées depuis sa main levée : on les esquive ou on les abat au pistolet.
+  Plus vite et plus fort sous la moitié de sa vie (trois frappes à la fois, salves de trois boules).
+  **20 tirs** le terrassent : il retombe dans l'abîme et l'**éclat rouge** apparaît.
+  Le joueur a **5 vies** pendant le combat ; à zéro, le combat reprend depuis le début (pas de game over).
+- **Couleurs des tableaux traversés = tirs spéciaux**, selon le sens de chaque tableau (touches 1 / 2) :
+  - **Vent des sommets** (vert, Friedrich : le voyageur au-dessus de la mer de nuages, le vent des cimes) :
+    il balaie les boules de feu autour de l'impact ; sur Satan, il balaie tout le feu, le fait reculer et
+    retarde sa prochaine attaque ;
+  - **Étoile guide** (jaune, Van Gogh : les étoiles de la nuit) : le tir file vers sa cible (Satan ou une
+    boule de feu), il ne rate pas.
+- Si l'on revient dans le tableau après avoir pris l'éclat, on arrive directement au sommet, sans Satan.
 - Effets : particules de **braises** (elles suivent la lave) et de **fumée**, **éclairs** (lumière qui flashe).
 
 ## Entrer dans un tableau (effet *Link Click*)
@@ -100,8 +114,10 @@ l'image s'estompe et laisse place à la scène 3D → contrôle rendu au joueur.
 ## Pistolet à peinture
 
 - Trouvé dans le tableau 1. Clic gauche : projectile de peinture + éclaboussure de particules à l'impact.
-- Tire la **dernière couleur obtenue** ; dans *La Nuit étoilée*, modes **tourbillon / étoile / couleur**.
-- Usages : redonner vie au tableau (Van Gogh), démons (Martin).
+- Tire la **dernière couleur obtenue** ; dans *La Nuit étoilée*, modes **tourbillon / étoile / couleur** ;
+  contre Satan, les couleurs des tableaux traversés (**vent des sommets**, **étoile guide**).
+- La boule part un peu plus haut pour compenser sa chute : elle arrive là où vise le viseur.
+- Usages : redonner vie au tableau (Van Gogh), diablotins, boules de feu et Satan (Martin).
 
 ## Personnage
 
