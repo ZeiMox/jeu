@@ -21,6 +21,9 @@ npm run build    # vérification TypeScript + build de production dans dist/
 npm run preview  # sert le build de production
 ```
 
+Le build tient dans un seul fichier, `dist/index.html` (code, modèles et images compris) : il s'ouvre d'un
+double-clic, sans serveur ni installation.
+
 ## Contrôles
 
 ZQSD / flèches : se déplacer · souris : caméra (cliquer dans la page pour verrouiller le pointeur) ·
@@ -47,6 +50,8 @@ combat contre Satan).
 
 Chaque couleur ramassée colore le wagon et les rails, et débloque l'arrêt suivant.
 À pied, un mur de brume empêche de s'éloigner du wagon ; il recule quand le wagon repart.
+
+Trois parties types, à rejouer avant un rendu : [`docs/SCENARIOS.md`](docs/SCENARIOS.md).
 
 ## Correspondance avec le barème
 

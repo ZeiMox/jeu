@@ -42,6 +42,9 @@ Tableaux, dans cet ordre :
 - `tsconfig` strict sur l'inutilisé : `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax`
   (→ `import { type X }` pour les types), imports avec extension `.ts`.
 - Assets statiques dans `public/` (servis depuis `/`).
+- **Le build doit s'ouvrir d'un double-clic** (`file://`, consigne du rendu) : `vite.config.ts` intègre tout dans un seul
+  `dist/index.html`. Un nouvel asset doit avoir son chemin écrit dans `config.ts` et son extension dans `MIME`.
+- Avant un rendu : rejouer `docs/SCENARIOS.md`. Le dossier `rendu/` (hors Git) contient ce qui part dans le zip.
 
 ## Barème (à garder en tête à chaque étape)
 

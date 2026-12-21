@@ -601,21 +601,13 @@ interactions.set('weapon.pickup', {
 // Arrivée au début du sentier, face à la montée. Pas de sortie avant d'avoir atteint le sommet :
 // le portail n'apparaît, sur le plateau, qu'après le plan contemplatif et une fois le pistolet ramassé
 // (la suite du jeu est impossible sans lui).
-// Si l'on revient dans le tableau une fois l'épreuve faite, il attend au départ.
+// Si l'on revient dans le tableau une fois l'épreuve faite, on arrive directement au sommet.
 const startForward = pathForward(0);
 friedrichZone.spawn    = root.position.add(pathPoint(0, PATH_MIDDLE));
 friedrichZone.spawnYaw = Math.atan2(startForward.x, startForward.z);
 const portal = friedrichZone.exit!;
-function placePortalAtStart():void {
-    const u = uAt(-PATH.BEFORE_START + .5);
-    const forward = pathForward(u);
-    portal.position.copyFrom(pathPoint(u, PATH_MIDDLE));
-    portal.rotation.y = Math.atan2(-forward.x, -forward.z); // Son -Z regarde la montée
-}
-function placePortalAtSummit():void {
-    portal.position.copyFrom(summitPoint(SUMMIT.PORTAL_ANGLE, SUMMIT.PORTAL_DISTANCE));
-    portal.rotation.y = SUMMIT.VIEW_ANGLE + SUMMIT.PORTAL_ANGLE; // Son -Z regarde le centre du plateau
-}
+portal.position.copyFrom(summitPoint(SUMMIT.PORTAL_ANGLE, SUMMIT.PORTAL_DISTANCE));
+portal.rotation.y = SUMMIT.VIEW_ANGLE + SUMMIT.PORTAL_ANGLE; // Son -Z regarde le centre du plateau
 portal.setEnabled(false);
 hooksRenderLoop.set('friedrich.portal', () => {
     if( activeZone === friedrichZone ) portal.setEnabled(contemplated && isWeaponEquipped());
@@ -655,25 +647,28 @@ function isOnOutcrop():boolean {
         && Math.hypot(local.x - outcropTop.x, local.z - outcropTop.z) < SUMMIT.TRIGGER_RADIUS
         && local.y > outcropTop.y - .2;
 }
+// Sur le plateau, juste derrière le rocher
+const behindTraveler = direction(SUMMIT.VIEW_ANGLE).scaleInPlace(SUMMIT.OUTCROP_DISTANCE - SUMMIT.PLAYER_BACK)
+    .addInPlaceFromFloats(0, MOUNTAIN.TOP_Y, 0).addInPlace(root.position);
 // Début du plan : le voyageur prend la place du joueur, caché juste derrière lui
 function swapToTraveler():void {
     travelerRoot.setEnabled(true);
-    const behind = direction(SUMMIT.VIEW_ANGLE).scaleInPlace(SUMMIT.OUTCROP_DISTANCE - SUMMIT.PLAYER_BACK);
-    placePlayer(root.position.add(behind).addInPlaceFromFloats(0, MOUNTAIN.TOP_Y, 0), VIEW_YAW);
+    placePlayer(behindTraveler, VIEW_YAW);
     setPlayerVisible(false);
     setCameraDistance(CAM_DISTANCE);
     cameraPivot.position.x = 0;
     cameraPivot.rotation.x = CAM_PITCH;
 }
-// Fin du plan : le joueur réapparaît, récompenses et portail au sommet
+// Fin du plan : le joueur réapparaît, récompenses et portail au sommet ; c'est là qu'on reviendra
 function swapBack():void {
     setPlayerVisible(true);
     setCameraDistance(null);
     cameraPivot.position.x = shoulder;
     cameraPivot.rotation.x = 0;
     contemplated = true;
+    friedrichZone.spawn.copyFrom(behindTraveler);
+    friedrichZone.spawnYaw = VIEW_YAW;
     weaponRoot.setEnabled(true);
-    placePortalAtSummit();
 }
 hooksRenderLoop.set('friedrich.contemplation', (dt:number) => {
     if( activeZone !== friedrichZone ) return;
@@ -717,7 +712,7 @@ hudMessages.set('friedrich.contemplation', () =>
 );
 
 /* ENTRÉE / SORTIE */
-// Entrée : vent calme, point sûr et portail au départ, nuages en mouvement
+// Entrée : vent calme, point sûr à l'arrivée, nuages en mouvement
 let timeInZone = 0;
 friedrichZone.onEnter.push(() => {
     timeInZone = 0;
@@ -728,7 +723,6 @@ friedrichZone.onEnter.push(() => {
     gustLevel  = 0;
     checkpoint.copyFrom(friedrichZone.spawn);
     lastPlayerPosition.copyFrom(friedrichZone.spawn);
-    placePortalAtStart();
     placePuffEmitter();
     puffs.start();
     streaks.start();

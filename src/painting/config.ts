@@ -314,7 +314,7 @@ export const ZONES = {
             LIP_DROP    : .7,    // Épaisseur du bord
             UNDER_DROP  : 4,     // Le dessous rejoint le flanc, plus bas
             STEP        : .6,    // Échantillonnage du sentier (unités)
-            BEFORE_START: 3,     // Le sentier commence un peu avant le départ (pour le portail)
+            BEFORE_START: 3,     // Le sentier commence un peu avant le départ (on y arrive)
             // Trous à franchir : position u du début, longueur (unités), pierres pour traverser (0 = un saut)
             GAPS: [
                 { U: .07, LENGTH: 2.2, STONES: 0 },

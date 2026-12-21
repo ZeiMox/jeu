@@ -28,6 +28,14 @@ let departTimer     = 0;
 export function isWagonStopped():boolean {
     return targetStop === currentStop;
 }
+// Au bout de la ligne : devant la porte, le wagon ne sert plus
+export function isLastStop():boolean {
+    return currentStop === stops.length - 1;
+}
+// L'arrêt suivant attend-il encore la couleur de ce tableau ?
+export function isNextStopLocked():boolean {
+    return !isLastStop() && currentStop >= unlockedStop;
+}
 // Arrêt où se trouve le wagon
 export function getCurrentStop() {
     return stops[currentStop];

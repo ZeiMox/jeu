@@ -2,7 +2,7 @@ import { Vector3 } from "@babylonjs/core";
 import { BOARDING } from "../config.ts";
 import { boardPlayer, getPlayerPosition, playerOnBoard, unboardPlayer } from "../player.ts";
 import { wagonRoot, wagonSeat } from "../wagon.ts";
-import { cancelDeparture, getCurrentStop, isWagonStopped, requestDeparture } from "./wagon_onRails.ts";
+import { cancelDeparture, getCurrentStop, isLastStop, isNextStopLocked, isWagonStopped, requestDeparture } from "./wagon_onRails.ts";
 import { interactions } from "./interactions.ts";
 
 /*
@@ -32,19 +32,21 @@ function getExitPosition():Vector3 {
 }
 
 /* ACTIONS */
-// Monter : à pied, wagon à l'arrêt et à portée
+// Monter : à pied, wagon à l'arrêt et à portée (plus à la fin : le HUD y montre le levier, juste à côté)
 interactions.set('wagon.board', {
     label      : "Monter",
     priority   : PRIORITY,
-    getDistance: () => !playerOnBoard && isWagonStopped() ? getBoardingDistance() : null,
+    getDistance: () => !playerOnBoard && isWagonStopped() && !isLastStop() ? getBoardingDistance() : null,
     action     : () => {
         boardPlayer(wagonSeat);
         requestDeparture();
     },
 });
-// Descendre : dans le wagon à l'arrêt
+// Descendre : dans le wagon à l'arrêt ; le libellé dit pourquoi il ne repart pas
 interactions.set('wagon.unboard', {
-    label      : "Descendre",
+    get label() {
+        return isNextStopLocked() ? "Descendre · Le wagon attend la couleur de ce tableau" : "Descendre";
+    },
     priority   : PRIORITY,
     getDistance: () => playerOnBoard && isWagonStopped() ? 0 : null,
     action     : () => {

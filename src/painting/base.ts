@@ -29,8 +29,8 @@ export const highlightLayer = new HighlightLayer("base.highlight", scene);
 if( DEBUG.AXES ) {
     new AxesViewer(scene, DEBUG.AXES_SIZE);
 }
-// Inspector chargé à la demande : il n'alourdit pas le jeu quand il est désactivé
-if( DEBUG.INSPECTOR ) {
+// Inspector chargé à la demande, en développement seulement (il est exclu du build)
+if( import.meta.env.DEV && DEBUG.INSPECTOR ) {
     import("@babylonjs/inspector").then(() => scene.debugLayer.show({ embedMode:true }));
 }
 

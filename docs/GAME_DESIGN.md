@@ -55,6 +55,7 @@ Ambiance : blanc tirant sur le vert menthe pâle, quasi monochrome, rares touche
 - Au **sommet**, sur le rocher en avancée : fondu, le joueur **devient le voyageur** du tableau, vu de dos face
   à la mer de nuages (plan contemplatif avec le titre). Ensuite le voyageur reste là, le **pistolet à peinture**
   et l'éclat **vert** apparaissent, et le portail de sortie aussi (pas besoin de redescendre).
+  Si l'on revient plus tard, on arrive directement au sommet.
 - Chute → retour au dernier point sûr du sentier (jamais un tour plus bas).
 
 ## Tableau 2 — *La Nuit étoilée* (Vincent van Gogh, 1889) → jaune/bleu
