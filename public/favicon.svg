@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Une arche des limbes, la lumière au fond -->
+  <rect width="32" height="32" rx="6" fill="#5d6f66"/>
+  <path d="M7 28V15a9 9 0 0 1 18 0v13z" fill="#eef5f0"/>
+  <circle cx="16" cy="17" r="4" fill="#f2c230"/>
+</svg>

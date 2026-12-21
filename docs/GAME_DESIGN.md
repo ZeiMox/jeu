@@ -37,7 +37,7 @@ Ambiance : blanc tirant sur le vert menthe pâle, quasi monochrome, rares touche
 - **Descente aux enfers** : le tronçon vers le tableau 3 plonge sous le sol du couloir, dans un puits qui
   passe du blanc pur au sombre et au rouge.
 - **Remontée vers la lumière** : après le rouge, le dernier tronçon remonte (looping si possible) jusqu'à la porte.
-- **Mur de brume** : à pied, le joueur ne peut pas dépasser l'arrêt débloqué ; la brume avance avec la progression.
+- **Mur de brume** : à pied, le joueur ne peut pas s'éloigner du wagon ; la brume recule quand le wagon repart.
 - **Vraies lumières** : spots au-dessus des cadres, en plus de la lumière ambiante.
 - **GLB animé** (ajouté après la v1) : oiseaux ou papillons blancs qui volent sous la voûte.
 - La **porte** se trouve au bout du rail, **avant** la lumière.

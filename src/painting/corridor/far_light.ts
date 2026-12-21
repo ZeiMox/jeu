@@ -7,7 +7,7 @@ import { getPlayerPosition } from "../player.ts";
 /*
     Lumière au fond du couloir : l'élément qui attire l'œil.
     Elle reste toujours à la même distance devant le joueur : on ne l'atteint jamais.
-    Elle s'arrête à MAX_Z (derrière la porte de la fin, étape 7).
+    Elle s'arrête à MAX_Z (derrière la porte de la fin).
  */
 
 /* VARIABLES */

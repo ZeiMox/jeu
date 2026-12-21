@@ -37,19 +37,15 @@ const { SATAN, BOSS, LIGHTNING, SEED } = ZONES.MARTIN;
 const {
     NAME, HEALTH, SCALE, ARRIVAL_TIME, ARC, ARC_SPEED, DISTANCE, DISTANCE_SWING, HEIGHT, HEIGHT_SWING, BOB_SPEED, FACE_SPEED,
     HITBOX, HITBOX_Y, HIT_FLASH, HIT_GUARD, HIT_COLOR, PHASE_2, PHASE_3, PHASE_PAUSE,
-    SHIELD_HITS, SHIELD_DOWN, SHIELD_GROW, SHIELD_SIZE, SHIELD_Y, SHIELD_COLOR, SHIELD_ALPHA, AURA_COLOR, AURA_RADIUS, AURA_THICKNESS, AURA_Y, RAYS, RAY_LENGTH, RAY_WIDTH, RAY_ALPHA, RAY_SPEED,
+    ANNOUNCE_TIME, HINT_TIME, SHIELD_HITS, SHIELD_WIND_HITS, SHIELD_DOWN, SHIELD_GROW, SHIELD_SIZE, SHIELD_Y, SHIELD_COLOR, SHIELD_ALPHA, AURA_COLOR, AURA_RADIUS, AURA_THICKNESS, AURA_Y, RAYS, RAY_LENGTH, RAY_WIDTH, RAY_ALPHA, RAY_SPEED,
     EYE_GLOW, FIRST_DELAY, DELAY, DELAY_ENRAGED, LIGHTNING_CHANCE,
     FIREBALL_SPEED, FIREBALL_SPEED_ENRAGED, FIREBALL_VOLLEY, FIREBALL_GAP, FIREBALL_SPREAD, FIREBALL_RADIUS, FIREBALL_LIFE, FIREBALL_MAX,
     FIREBALL_COLOR, FIREBALL_HIT, FIREBALL_BLAST, HAND,
-    STRIKE_WARNING, STRIKE_WARNING_ENRAGED, STRIKE_RADIUS, STRIKE_COUNT, STRIKE_SPREAD, STRIKE_TIME, STRIKE_HEIGHT, BOLT_RADIUS, WARNING_COLOR, WARNING_ALPHA,
+    STRIKE_WARNING, STRIKE_WARNING_ENRAGED, STRIKE_RADIUS, STRIKE_COUNT, STRIKE_COUNT_ENRAGED, STRIKE_SPREAD, STRIKE_TIME, STRIKE_HEIGHT, BOLT_RADIUS, WARNING_COLOR, WARNING_ALPHA,
     LIVES, INVULNERABLE, PUSH, PUSH_UP, DEFEATED_TIME, MODES, WIND_RADIUS, WIND_STAGGER, WIND_PUSH, PUSH_RETURN, PUSH_EASE,
     DEATH_TIME, DEATH_SINK, BURST, BURST_COLOR
 } = BOSS;
 const random = createRandom(SEED + 2);
-// Durée des annonces de phase (s)
-const ANNOUNCE_TIME = 4;
-// Nombre de frappes possibles en même temps (enragé : trois)
-const STRIKE_POOL = 3;
 // États
 let state:State = "far";
 let stateTime   = 0;   // Depuis le début de l'état
@@ -305,7 +301,7 @@ function burstAt(local:Vector3, count:number):void {
 
 /* FOUDRE CIBLÉE */
 // Frappes : cercle rouge au sol qui annonce, anneau qui se resserre, puis la foudre
-const strikes:Strike[] = Array.from({ length:STRIKE_POOL }, (_, i) => {
+const strikes:Strike[] = Array.from({ length:STRIKE_COUNT_ENRAGED }, (_, i) => {
     const disc = decor(MeshBuilder.CreateDisc(`martin.boss.warning.${i}`, { radius:1, tessellation:40 }, scene), bossRoot, warningMaterial);
     disc.rotation.x = Math.PI / 2;
     const ring = decor(MeshBuilder.CreateTorus(`martin.boss.warningRing.${i}`, { diameter:2, thickness:.08, tessellation:40 }, scene), bossRoot, ringMaterial);
@@ -407,7 +403,7 @@ function attack():void {
         const ground = playerLocal();
         ground.y = arena.y + .06;
         prepareStrike(ground);
-        const extra = isEnraged() ? STRIKE_POOL - STRIKE_COUNT : 0;
+        const extra = (isEnraged() ? STRIKE_COUNT_ENRAGED : STRIKE_COUNT) - 1;
         for( let i = 0; i < extra; i++ ) {
             const angle = random() * Math.PI * 2;
             prepareStrike(ground.add(new Vector3(Math.sin(angle) * STRIKE_SPREAD, 0, Math.cos(angle) * STRIKE_SPREAD)));
@@ -720,10 +716,10 @@ hudMessages.set('martin.boss', () => {
         && (player.x - strike.center.x) ** 2 + (player.z - strike.center.z) ** 2 < STRIKE_RADIUS * STRIKE_RADIUS);
     if( inDanger ) return "La foudre va tomber : sors du cercle !";
     if( announceTime > 0 ) return announce;
-    if( stateTime < 6 ) return bossModes
+    if( stateTime < HINT_TIME ) return bossModes
         ? `[Clic] Tire sur Satan · ${bossModes.map(({ LABEL }, i) => `[${i + 1}] ${LABEL}`).join(" · ")}`
         : "[Clic] Tire sur Satan · esquive le feu et la foudre";
-    if( stateTime < 12 && bossModes ) return bossModes.map(mode => mode.NAME === "wind"
+    if( stateTime < HINT_TIME * 2 && bossModes ) return bossModes.map(mode => mode.NAME === "wind"
         ? "Le vent des sommets balaie le feu et fait reculer Satan"
         : "L'étoile guide ton tir vers sa cible").join(" · ");
     return null;
@@ -797,7 +793,7 @@ export function hitBoss(mesh:AbstractMesh, point:Vector3, shot:Shot):void {
     if( mesh === shield ) {
         if( wind ) sweepFireballs(local);
         if( !isShielded() ) return;
-        shieldHits = Math.max(shieldHits - (wind ? 2 : 1), 0);
+        shieldHits = Math.max(shieldHits - (wind ? SHIELD_WIND_HITS : 1), 0);
         burstAt(local, BURST / 6);
         shieldMaterial.alpha = Math.min(SHIELD_ALPHA * 2.5, 1);
         if( shieldHits === 0 ) {

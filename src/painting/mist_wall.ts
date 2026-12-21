@@ -6,9 +6,9 @@ import { getNicheWallX } from "./corridor/corridor.ts";
 import { particlesTexture } from "./particles.ts";
 
 /*
-    Mur de brume : à pied, le joueur ne peut pas dépasser le dernier arrêt débloqué.
-    Une barrière invisible en travers du couloir et une nappe de brume dense, qui avancent ensemble
-    quand la progression débloque un nouvel arrêt. Le wagon, lui, la traverse.
+    Mur de brume : à pied, le joueur ne peut pas s'éloigner du wagon ni rejoindre le tableau suivant sans lui.
+    Une barrière invisible en travers du couloir et une nappe de brume dense, qui reculent ensemble
+    quand le wagon part vers un nouvel arrêt.
  */
 
 /* VARIABLES */

@@ -41,7 +41,6 @@ Tableaux, dans cet ordre :
 - `npm run dev` pour développer, `npm run build` (= `tsc && vite build`) doit passer **sans erreur ni warning TS**.
 - `tsconfig` strict sur l'inutilisé : `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax`
   (→ `import { type X }` pour les types), imports avec extension `.ts`.
-- ⚠️ `@babylonjs/loaders` est importé (GLB) mais absent de `package.json` : l'ajouter (`npm i @babylonjs/loaders`).
 - Assets statiques dans `public/` (servis depuis `/`).
 
 ## Barème (à garder en tête à chaque étape)
@@ -74,7 +73,7 @@ Points : rail complexe et agréable (courbes, dénivelés, pas un couloir tout d
 - Décors répétés en **instances** (`createInstance`), comme les traverses dans `rails.ts`.
 - `src/courses/` et `src/wagon/` = code du cours : **ne pas modifier**, s'en servir comme référence et copier.
 
-## Architecture cible
+## Architecture
 
 ```
 src/
@@ -92,24 +91,37 @@ src/
     brush.ts              texture de coups de pinceau (générée en code), projetée en triplanaire sur les matériaux
     paint_filter.ts       post-traitement peinture : filtre de Kuwahara, touches déformées, grain de toile
     weapon.ts             pistolet à peinture
-    hud.ts                pastilles de couleurs + messages « [E] … »
+    hud.ts                pastilles de couleurs, messages « [E] … », barre de Satan, modes de tir
+    atmosphere.ts         lumière ambiante, brouillard, distance de vue, bloom ; atmosphère propre à chaque zone
+    mist_wall.ts          mur de brume qui empêche de s'éloigner du wagon à pied
+    models.ts             chargement des GLB animés
+    overlay.ts, screens.ts  image plein écran des transitions ; écran titre, fondu blanc, écran de fin
     corridor/
       corridor.ts         module d'arcade répété, voûte, sol, bancs, brume au sol, lumière du fond qui recule
       frames.ts           cadres des tableaux = points d'entrée
+      pit.ts              puits rouge sous le couloir (tableau 3)
+      far_light.ts        lumière du fond, qui recule avec le joueur
+      whales.ts, butterflies.ts  GLB animés sous la voûte
     paintings/
       zone.ts             outil commun : créer une zone, l'activer, appliquer son atmosphère, point de vue d'entrée
+      color_shard.ts      éclat de couleur à ramasser
+      painted_rock.ts     rochers peints (Friedrich, Martin)
+      sky.ts, swirl_sky.ts  ciels : dégradé peint, ciel tourbillonnant (shader)
       friedrich.ts
+      friedrich_traveler.ts  le voyageur
       vangogh.ts
       martin.ts
       martin_demons.ts    diablotins des terrasses
       martin_boss.ts      Satan : phare au loin, puis boss de fin (vol, auréole, foudre, boules de feu)
     game/
+      title.ts            lancement : écran titre, puis la main au joueur
+      interactions.ts     toutes les actions de la touche E
       wagon_board.ts      monter / descendre avec E
       wagon_onRails.ts    déplacement, arrêts devant les tableaux, limite de progression
       painting_enter.ts   entrée / sortie des tableaux (fondu « Link Click »)
       color_progress.ts   couleur ramassée → wagon/rails colorés → arrêt suivant débloqué
       paint_style.ts      rendu peinture (pinceau + filtre) activé dans les tableaux, coupé dans les limbes
-      weapon_hits.ts      impacts : décor et ciel à ranimer (Van Gogh), diablotins (Martin)
+      weapon_hits.ts      impacts : décor et ciel à ranimer (Van Gogh), diablotins et Satan (Martin)
       lever_controls.ts   clic levier → animation → porte
       ending.ts           avance vers la lumière, fondu au blanc, écran titre
 ```
@@ -136,9 +148,11 @@ src/
   écartement des rails (`RAILS.GAUGE`) calé sur les roues. Hitbox = boîte simple. Matériaux **blanc limbes** au départ.
 - **Couleurs** : wagon et rails démarrent blanc limbes ; chaque couleur récupérée anime (lerp) une partie
   de leurs matériaux vers la couleur. Le pistolet tire la dernière couleur obtenue.
-- **Mur de brume** : le joueur à pied ne peut pas dépasser l'arrêt débloqué. Une brume dense
-  (particules + barrière invisible) le bloque et avance avec la progression. Impossible de rejoindre un
-  tableau ou la porte sans le wagon.
+- **Mur de brume** : à pied, le joueur ne peut pas s'éloigner du wagon. Une brume dense
+  (particules + barrière invisible) le bloque un peu après l'arrêt du wagon et recule quand le wagon repart.
+  Impossible de rejoindre un tableau ou la porte sans le wagon.
+- **Distance de vue** : dans le couloir, la caméra ne dessine pas au-delà de `ATMOSPHERE.VIEW_DISTANCE` (tout y est
+  effacé par le brouillard) ; dans les tableaux, vue normale.
 - **Lumières réelles dans le couloir** : des spots/point lights au-dessus des cadres (la `HemisphericLight`
   ambiante ne compte pas comme source de lumière du décor).
 - **Couloir infini** : brouillard dense + module d'arcade répété en instances + lumière émissive au fond
@@ -153,9 +167,9 @@ src/
 - **Pas de game over** : une chute (brume, lave) fait réapparaître au dernier point sûr ; un démon qui
   touche le joueur le repousse.
 
-## Bugs connus du code du cours (à corriger dans nos copies)
+## Bugs connus du code du cours (corrigés dans nos copies)
 
-- `lever.ts` et `game/lever_controls.ts` n'existent pas (seule la config `LEVER` est là) : à écrire.
+- `lever.ts` et `game/lever_controls.ts` n'existent pas (seule la config `LEVER` est là).
 - `player.ts` : pas de strafe, pas de saut, pas de collisions ; la caméra traverse les murs.
 - `setOnBoard()` fait `wagonHitbox.dispose()` → impossible de remonter dans le wagon.
 - `setOnBoard()` fait `playerRoot.position = wagonRoot.position` (même référence de Vector3) : fragile,

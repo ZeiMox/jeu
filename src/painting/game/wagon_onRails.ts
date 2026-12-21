@@ -8,7 +8,7 @@ import { setMistWallZ } from "../mist_wall.ts";
     Déplacement du wagon sur les rails, d'arrêt en arrêt.
     Quand le joueur monte, le wagon part (après une courte pause) vers l'arrêt suivant, s'il est débloqué :
     il accélère, roule, freine doucement et s'arrête. Il ne dépasse jamais le dernier arrêt débloqué.
-    Débloquer un arrêt fait aussi avancer le mur de brume.
+    Le mur de brume recule devant lui à chaque départ : à pied, on ne rejoint jamais le tableau suivant.
  */
 
 /* VARIABLES */
@@ -41,10 +41,9 @@ export function requestDeparture():void {
 export function cancelDeparture():void {
     departRequested = false;
 }
-// Débloque un arrêt (et tous ceux d'avant) ; la brume recule jusqu'à lui
-export function unlockStop(index:number, instant:boolean = false):void {
+// Débloque un arrêt (et tous ceux d'avant)
+export function unlockStop(index:number):void {
     unlockedStop = Math.max(unlockedStop, Math.min(index, stops.length - 1));
-    setMistWallZ(stops[unlockedStop].position.z + MIST_WALL.MARGIN, instant);
 }
 
 /* DÉPLACEMENT */
@@ -58,6 +57,7 @@ hooksRenderLoop.set('wagon.move', (rawDt:number) => {
             if( departTimer >= DEPART_DELAY ) {
                 targetStop      = currentStop + 1;
                 departRequested = false;
+                setMistWallZ(stops[targetStop].position.z + MIST_WALL.MARGIN);
             }
         }
     }
@@ -84,5 +84,6 @@ hooksRenderLoop.set('wagon.move', (rawDt:number) => {
 });
 
 /* DÉMARRAGE */
-// Premier arrêt débloqué : le tableau 1 (tous en debug, en attendant la progression des couleurs)
-unlockStop(DEBUG.UNLOCK_ALL_STOPS ? stops.length - 1 : 1, true);
+// Premier arrêt débloqué : le tableau 1 (tous en debug) ; la brume attend un peu après le départ
+unlockStop(DEBUG.UNLOCK_ALL_STOPS ? stops.length - 1 : 1);
+setMistWallZ(stops[0].position.z + MIST_WALL.MARGIN, true);

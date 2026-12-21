@@ -24,11 +24,13 @@ export type Atmosphere = {
 /* VARIABLES */
 // Configurations
 const {
-    AMBIENT_SKY, AMBIENT_GROUND, AMBIENT_INTENSITY, FOG_COLOR, FOG_DENSITY,
+    AMBIENT_SKY, AMBIENT_GROUND, AMBIENT_INTENSITY, FOG_COLOR, FOG_DENSITY, VIEW_DISTANCE,
     HELL_DEPTH, HELL_FOG_COLOR, HELL_FOG_DENSITY, HELL_AMBIENT, HELL_AMBIENT_GROUND, HELL_AMBIENT_INTENSITY,
     EXPOSURE, CONTRAST, BLOOM_THRESHOLD, BLOOM_WEIGHT, BLOOM_KERNEL, BLOOM_SCALE,
     VIGNETTE_WEIGHT, VIGNETTE_COLOR, DOF_ENABLED, DOF_FOCUS, DOF_F_STOP, DOF_FOCAL_LENGTH
 } = ATMOSPHERE;
+// Distance de vue dans les tableaux (ciels et lointains) : celle de la caméra par défaut
+const ZONE_VIEW_DISTANCE = playerCamera.maxZ;
 // Atmosphère imposée par la zone active (null = couloir des limbes)
 let zoneAtmosphere:Atmosphere | null = null;
 
@@ -45,6 +47,8 @@ scene.fogMode    = Scene.FOGMODE_EXP2;
 scene.fogColor   = FOG_COLOR.clone();
 scene.fogDensity = FOG_DENSITY;
 scene.clearColor = new Color4(FOG_COLOR.r, FOG_COLOR.g, FOG_COLOR.b, 1);
+// Le couloir est très long : ce que la brume a effacé n'est pas dessiné
+playerCamera.maxZ = VIEW_DISTANCE;
 
 /* POST-TRAITEMENT */
 // Pipeline attaché à la caméra du joueur
@@ -78,6 +82,7 @@ if( DOF_ENABLED ) {
 // Atmosphère d'une zone, ou null pour revenir à celle du couloir
 export function setZoneAtmosphere(atmosphere:Atmosphere | null):void {
     zoneAtmosphere = atmosphere;
+    playerCamera.maxZ = atmosphere ? ZONE_VIEW_DISTANCE : VIEW_DISTANCE;
 }
 
 /* MISE À JOUR */

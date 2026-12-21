@@ -442,6 +442,11 @@ placeBoss(roofCenter, checkpoints[STOREYS].position, checkpoints[STOREYS].yaw);
 createColorShard(martinZone, SHARD_POSITION, isBossDefeated);
 const portal = martinZone.exit!;
 portal.setEnabled(false);
+// Satan vaincu le reste, même si l'on sort sans prendre l'éclat
+let satanBeaten = false;
+function isTrialDone():boolean {
+    return satanBeaten || hasColor("martin");
+}
 
 /* LAVE QUI MONTE */
 // Position du joueur dans le repère de la zone
@@ -506,9 +511,10 @@ hooksRenderLoop.set('martin.animate', (dt:number) => {
         flame.scaling.setAll(flicker);
     }
     // Combat contre Satan : il commence quand les diablotins du sommet sont abattus, le joueur sur le toit
-    if( !hasColor("martin") && checkpoint === STOREYS && roofDemons.every(isDemonDown) ) startBoss();
+    if( !isTrialDone() && checkpoint === STOREYS && roofDemons.every(isDemonDown) ) startBoss();
     // Le cadre de sortie n'est là qu'une fois Satan vaincu
-    portal.setEnabled(hasColor("martin") || isBossDefeated());
+    if( isBossDefeated() ) satanBeaten = true;
+    portal.setEnabled(isTrialDone());
     // Éclairs, au sommet
     const flash = Math.max(updateLightning(dt, player.y > ROOF_Y - LIGHTNING.START_BELOW), getBossFlash());
     lightningLight.intensity = flash * LIGHTNING.INTENSITY;
@@ -517,17 +523,17 @@ hooksRenderLoop.set('martin.animate', (dt:number) => {
 });
 
 /* ENTRÉE / SORTIE */
-// À chaque entrée : lave en bas, diablotins à leur place, caméra rapprochée. Couleur déjà prise : on arrive au sommet
+// À chaque entrée : lave en bas, diablotins à leur place, caméra rapprochée. Satan déjà vaincu : on arrive au sommet
 martinZone.onEnter.push(() => {
     elapsed    = 0;
     burnedTime = BURNED_TIME;
-    checkpoint = hasColor("martin") ? STOREYS : 0;
-    lavaY      = hasColor("martin") ? ROOF_Y - LAVA_RISE.STOP_BELOW : LAVA_RISE.START_Y;
+    checkpoint = isTrialDone() ? STOREYS : 0;
+    lavaY      = isTrialDone() ? ROOF_Y - LAVA_RISE.STOP_BELOW : LAVA_RISE.START_Y;
     martinZone.spawn.copyFrom(root.position.add(checkpoints[checkpoint].position));
     martinZone.spawnYaw = checkpoints[checkpoint].yaw;
     nextLightning = 0;
     resetDemons();
-    resetBoss(hasColor("martin"));
+    resetBoss(isTrialDone());
     setCameraDistance(CAM_DISTANCE);
     embers.start();
     smoke.start();

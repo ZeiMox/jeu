@@ -599,7 +599,8 @@ interactions.set('weapon.pickup', {
 
 /* ARRIVÉE ET PORTAIL */
 // Arrivée au début du sentier, face à la montée. Pas de sortie avant d'avoir atteint le sommet :
-// le portail n'apparaît qu'après le plan contemplatif, sur le plateau (pas besoin de redescendre).
+// le portail n'apparaît, sur le plateau, qu'après le plan contemplatif et une fois le pistolet ramassé
+// (la suite du jeu est impossible sans lui).
 // Si l'on revient dans le tableau une fois l'épreuve faite, il attend au départ.
 const startForward = pathForward(0);
 friedrichZone.spawn    = root.position.add(pathPoint(0, PATH_MIDDLE));
@@ -616,6 +617,9 @@ function placePortalAtSummit():void {
     portal.rotation.y = SUMMIT.VIEW_ANGLE + SUMMIT.PORTAL_ANGLE; // Son -Z regarde le centre du plateau
 }
 portal.setEnabled(false);
+hooksRenderLoop.set('friedrich.portal', () => {
+    if( activeZone === friedrichZone ) portal.setEnabled(contemplated && isWeaponEquipped());
+});
 
 /* CHUTE */
 // Le dernier point sûr est sur le sentier : tomber plus bas y ramène (jamais un tour plus bas)
@@ -670,7 +674,6 @@ function swapBack():void {
     contemplated = true;
     weaponRoot.setEnabled(true);
     placePortalAtSummit();
-    portal.setEnabled(true);
 }
 hooksRenderLoop.set('friedrich.contemplation', (dt:number) => {
     if( activeZone !== friedrichZone ) return;
@@ -726,7 +729,6 @@ friedrichZone.onEnter.push(() => {
     checkpoint.copyFrom(friedrichZone.spawn);
     lastPlayerPosition.copyFrom(friedrichZone.spawn);
     placePortalAtStart();
-    portal.setEnabled(contemplated);
     placePuffEmitter();
     puffs.start();
     streaks.start();
@@ -760,6 +762,7 @@ hooksRenderLoop.set('friedrich.tutorial', (dt:number) => {
 });
 hudMessages.set('friedrich.tutorial', () => {
     if( activeZone !== friedrichZone || contemplating ) return null;
+    if( contemplated && !isWeaponEquipped() ) return "Ramasse le pistolet à peinture";
     if( isWeaponEquipped() && !hasFiredWeapon() ) return "[Clic] Tirer de la peinture";
     if( !jumped ) {
         const progress = playerProgress();

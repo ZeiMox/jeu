@@ -11,7 +11,7 @@ import { unlockStop } from "./wagon_onRails.ts";
 
 /*
     Progression des couleurs : chaque tableau rend une couleur.
-    La ramasser débloque l'arrêt suivant du wagon (le mur de brume recule), donne sa couleur au pistolet,
+    La ramasser débloque l'arrêt suivant du wagon, donne sa couleur au pistolet,
     et colore une partie du wagon, des rails et du personnage — progressivement, une fois revenu dans le couloir.
  */
 

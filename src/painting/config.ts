@@ -550,7 +550,6 @@ export const ZONES = {
         HILL_RING     : 32,
         HILL_SIZE_MIN : 18,
         HILL_SIZE_MAX : 30,
-        HILL_COLOR    : Color3.FromHexString("#2c4a8c"),
         // Maisons du village : deux rangées le long de la rue qui mène à l'église (fenêtres éteintes, à rallumer
         // au pistolet), et derrière elles des maisons aveugles (sans fenêtres côté rue)
         STREET_ROWS   : [-6, 6],   // x de chaque rangée (signe = côté de la rue)
@@ -893,7 +892,10 @@ export const ZONES = {
             PHASE_3      : 7,     // … et la phase 3
             PHASE_PAUSE  : 2,     // Pause entre deux phases (s), sans attaque ni dégât
             // Phase 2 : bulle de flammes qui arrête les tirs ; brisée, Satan est à découvert un moment, puis elle revient
+            ANNOUNCE_TIME: 4,     // Durée d'affichage des annonces (s)
+            HINT_TIME    : 6,     // Début du combat : durée de chacun des deux conseils (s)
             SHIELD_HITS  : 6,     // Tirs pour la briser (le vent compte double : il souffle les flammes)
+            SHIELD_WIND_HITS: 2,  // Tirs que vaut un coup de vent sur la bulle
             SHIELD_DOWN  : 5,     // Durée à découvert (s)
             SHIELD_GROW  : .8,    // Durée d'apparition (s)
             SHIELD_SIZE  : new Vector3(.95, 1.1, .7),  // Taille de la bulle (fraction de la hauteur)
@@ -922,7 +924,8 @@ export const ZONES = {
             STRIKE_WARNING: 1.4,
             STRIKE_WARNING_ENRAGED: 1.1,
             STRIKE_RADIUS : 2.6,
-            STRIKE_COUNT  : 1,      // Par attaque (3 enragé, autour du joueur)
+            STRIKE_COUNT  : 1,      // Par attaque
+            STRIKE_COUNT_ENRAGED: 3, // Furieux : une sous le joueur, les autres autour de lui
             STRIKE_SPREAD : 4.5,
             STRIKE_TIME   : .35,    // Durée visible de la foudre
             STRIKE_HEIGHT : 60,
@@ -1190,7 +1193,7 @@ export const RAILS = {
     SUPPORT_SIZE    : .18,
     SUPPORT_MIN_GAP : 1,   // Pas de pilier si le rail est à moins de cette hauteur du sol
     SUPPORT_UPRIGHT : .8,  // Pas de pilier quand le rail penche trop (looping)
-    // Couleurs : blanc limbes (elles prendront les couleurs récupérées à l'étape 6)
+    // Couleurs : blanc limbes (elles prennent les couleurs récupérées dans les tableaux)
     RAIL_COLOR     : Color3.FromHexString("#f0f4f1"),
     SLEEPER_COLOR  : Color3.FromHexString("#e8e6de"),
 };
@@ -1246,10 +1249,10 @@ export const BOARDING = {
 };
 
 /* MUR DE BRUME */
-// À pied, on ne peut pas dépasser le dernier arrêt débloqué : une brume dense et une barrière invisible
+// À pied, on ne s'éloigne pas du wagon : une brume dense et une barrière invisible, un peu après son arrêt
 export const MIST_WALL = {
-    MARGIN    : 8,    // Distance derrière l'arrêt débloqué
-    MOVE_SPEED: 6,    // Vitesse à laquelle la brume avance quand un arrêt est débloqué
+    MARGIN    : 40,   // Distance derrière l'arrêt du wagon (bien avant le tableau suivant)
+    MOVE_SPEED: 12,   // Vitesse à laquelle la brume recule quand le wagon part (plus vite que lui)
     HEIGHT    : 12,
     CAPACITY  : 500,
     EMIT_RATE : 80,
@@ -1411,6 +1414,7 @@ export const ATMOSPHERE = {
     // Brouillard : dense et clair, il cache le bout du couloir
     FOG_COLOR  : Color3.FromHexString("#e6f1ea"),
     FOG_DENSITY: .016,
+    VIEW_DISTANCE: 180,  // Au-delà, le brouillard a tout effacé : on ne dessine plus (perf)
     // Descente aux enfers : en dessous du sol, l'ambiance glisse vers le sombre et le rouge
     HELL_DEPTH       : 18,  // Profondeur (sous le sol) où l'ambiance est entièrement infernale
     HELL_FOG_COLOR   : Color3.FromHexString("#2a0604"),
