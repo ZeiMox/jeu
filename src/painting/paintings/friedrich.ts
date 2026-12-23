@@ -1,5 +1,5 @@
 import {
-    Color3, Color4, DynamicTexture, Matrix, Mesh, MeshBuilder, ParticleSystem, Scalar, StandardMaterial, Vector3, VertexBuffer
+    Color3, Color4, DynamicTexture, Matrix, Mesh, MeshBuilder, ParticleSystem, Scalar, StandardMaterial, Vector3, VertexBuffer, VertexData
 } from "@babylonjs/core";
 import { scene } from "../base.ts";
 import { ZONES, WEAPON } from "../config.ts";
@@ -141,9 +141,28 @@ addSolid(createPaintedRock("friedrich.mountain", {
 /* SENTIER */
 // Un ruban par tronçon (entre deux trous) : dessus plat, bord irrégulier, dessous qui rejoint le flanc
 // Lignes du ruban : dessus côté flanc, dessus côté vide, bord, dessous
-// Matériau visible des deux côtés (les bouts des tronçons ne sont pas fermés)
+// Chaque bout est fermé par une face de roche (on la voit au bord des trous)
 const ledgeMaterial = createZoneMaterial("friedrich.ledgeMaterial", Color3.White());
 ledgeMaterial.backFaceCulling = false;
+// Face de roche qui ferme un bout : corners = coupe du ruban (flanc, vide, bord, dessous), outward = côté du vide
+function createLedgeCap(name:string, corners:Vector3[], outward:Vector3):void {
+    const data = new VertexData();
+    data.positions = corners.flatMap(corner => corner.asArray());
+    data.colors    = [ROCK.LIGHT, ROCK.LIGHT, ROCK.LIGHT, ROCK.DARK].flatMap(color => [color.r, color.g, color.b, 1]);
+    // Tournée vers l'extérieur, comme le ruban : sinon le moteur de collisions l'ignore
+    const normals:number[] = [];
+    data.indices = [0, 1, 2, 0, 2, 3];
+    VertexData.ComputeNormals(data.positions, data.indices, normals);
+    if( Vector3.Dot(Vector3.FromArray(normals), outward) < 0 ) {
+        data.indices = [0, 2, 1, 0, 3, 2];
+        VertexData.ComputeNormals(data.positions, data.indices, normals);
+    }
+    data.normals = normals;
+    const cap = new Mesh(name, scene);
+    data.applyToMesh(cap);
+    addSolid(cap, Vector3.Zero());
+    cap.material = ledgeMaterial;
+}
 function createLedge(name:string, from:number, to:number):Mesh {
     const count = Math.max(2, Math.ceil((to - from) / PATH.STEP) + 1);
     const lines:Vector3[][] = [[], [], [], []];
@@ -175,6 +194,11 @@ function createLedge(name:string, from:number, to:number):Mesh {
     ledge.setVerticesData(VertexBuffer.ColorKind, colors);
     addSolid(ledge, Vector3.Zero());
     ledge.material = ledgeMaterial;
+    // Bouts : début et fin du tronçon, tournés vers le vide
+    const starts = lines.map(line => line[0]);
+    const ends   = lines.map(line => line[count - 1]);
+    createLedgeCap(`${name}.start`, starts, lines[0][0].subtract(lines[0][1]));
+    createLedgeCap(`${name}.end`, ends, lines[0][count - 1].subtract(lines[0][count - 2]));
     return ledge;
 }
 // Tronçons entre les trous

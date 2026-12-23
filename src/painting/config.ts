@@ -894,7 +894,7 @@ export const ZONES = {
             // Phase 2 : bulle de flammes qui arrête les tirs ; brisée, Satan est à découvert un moment, puis elle revient
             ANNOUNCE_TIME: 4,     // Durée d'affichage des annonces (s)
             HINT_TIME    : 6,     // Début du combat : durée de chacun des deux conseils (s)
-            SHIELD_HITS  : 6,     // Tirs pour la briser (le vent compte double : il souffle les flammes)
+            SHIELD_HITS  : 10,    // Tirs pour la briser (le vent compte double : il souffle les flammes)
             SHIELD_WIND_HITS: 2,  // Tirs que vaut un coup de vent sur la bulle
             SHIELD_DOWN  : 5,     // Durée à découvert (s)
             SHIELD_GROW  : .8,    // Durée d'apparition (s)
@@ -905,11 +905,11 @@ export const ZONES = {
             // Attaques : une toutes les DELAY secondes, bien plus vite en phase 3
             FIRST_DELAY  : 2.5,
             DELAY        : 2.6,
-            DELAY_ENRAGED: 1.3,
+            DELAY_ENRAGED: 1.1,
             LIGHTNING_CHANCE: .45, // Part des éclairs (le reste : boules de feu)
             // Boules de feu : lancées depuis sa main vers le joueur
             FIREBALL_SPEED : 15,
-            FIREBALL_SPEED_ENRAGED: 19,
+            FIREBALL_SPEED_ENRAGED: 22,
             FIREBALL_VOLLEY: 2,     // Par attaque (3 enragé)
             FIREBALL_GAP   : .5,    // Entre deux boules d'une même salve (s)
             FIREBALL_SPREAD: 1.5,   // Visée un peu au hasard autour du joueur
@@ -922,7 +922,7 @@ export const ZONES = {
             HAND         : new Vector3(.3, .95, .05), // Main levée d'où partent les boules (fraction de la hauteur)
             // Éclairs ciblés : un cercle rouge annonce la frappe sous le joueur, puis la foudre tombe
             STRIKE_WARNING: 1.4,
-            STRIKE_WARNING_ENRAGED: 1.1,
+            STRIKE_WARNING_ENRAGED: 1,
             STRIKE_RADIUS : 2.6,
             STRIKE_COUNT  : 1,      // Par attaque
             STRIKE_COUNT_ENRAGED: 3, // Furieux : une sous le joueur, les autres autour de lui
