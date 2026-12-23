@@ -6,10 +6,6 @@ import { wagonRoot } from "../wagon.ts";
 import { Path3D } from "@babylonjs/core";
 import { openChest } from "../chest.ts";
 
-/*
-    Faire avancer le wagon le long des rails, de manière progressive.
- */
-
 const track       = new Path3D(TRACK_PATH);
 const trackLength = track.length();
 

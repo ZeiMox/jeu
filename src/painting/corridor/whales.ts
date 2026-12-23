@@ -5,29 +5,15 @@ import { hooksRenderLoop } from "../controls/refresh.ts";
 import { getPlayerPosition } from "../player.ts";
 import { createModelCopy, loadModel, type ModelCopy } from "../models.ts";
 
-/*
-    Baleines célestes (GLB importé et animé) : elles nagent lentement sous la voûte, venues de la lumière.
-    Elles suivent le joueur à distance : elles apparaissent dans la brume devant lui, passent au-dessus
-    de sa tête et se dissolvent derrière lui. Près des bouts du couloir, elles grandissent ou rétrécissent
-    au lieu de traverser les murs.
- */
-
-/* VARIABLES */
-// Configurations
 const {
     MODEL, COUNT, SIZE, Y, Y_AMPLITUDE, Y_PERIOD, X_AMPLITUDE, X_WAVELENGTH, SPEED, RANGE,
     Z_MIN, Z_MAX, FADE_DISTANCE, ANIMATION_SPEED, MODEL_ROTATION, YAW_OFFSET, COLOR, GLOW
 } = WHALES;
-// Baleines chargées
 const whales:ModelCopy[] = [];
-// Temps écoulé
 let time = 0;
 
-/* ROOT */
 export const whalesRoot = new TransformNode("whales.root", scene);
 
-/* MATÉRIAUX */
-// Les couleurs d'origine (violet, bleu) deviennent le blanc des limbes, avec une légère lueur
 function paintWhite(material:Material):void {
     if( material instanceof PBRMaterial ) {
         material.albedoColor.copyFrom(COLOR);
@@ -40,8 +26,6 @@ function paintWhite(material:Material):void {
     }
 }
 
-/* CHARGEMENT */
-// Un seul chargement, COUNT copies animées décalées dans le temps
 loadModel(MODEL).then(container => {
     for( const material of container.materials ) paintWhite(material);
     for( let i = 0; i < COUNT; i++ ) {
@@ -54,13 +38,10 @@ loadModel(MODEL).then(container => {
     }
 });
 
-/* OUTILS */
-// Position (modulo) de la baleine n sur sa boucle autour du joueur, entre -RANGE/2 et +RANGE/2
 function getOffset(index:number):number {
     const travel = (time * SPEED + index * RANGE / COUNT) % RANGE;
     return RANGE / 2 - travel;
 }
-// Courbe que suivent les baleines : x et y en fonction de z
 function getCurve(z:number, index:number):{ x:number, y:number } {
     const phase = index * Math.PI;
     return {
@@ -69,20 +50,16 @@ function getCurve(z:number, index:number):{ x:number, y:number } {
     };
 }
 
-/* MISE À JOUR */
-// Nage vers -Z en ondulant, le corps orienté dans le sens du mouvement
 hooksRenderLoop.set('whales.swim', (dt:number) => {
     if( !whalesRoot.isEnabled() || whales.length === 0 ) return;
     time += dt;
     const playerZ = getPlayerPosition().z;
     whales.forEach((whale, index) => {
         const z = playerZ + getOffset(index);
-        // Hors du couloir : invisible ; près des bouts : plus petite
         const fade = Math.min(z - Z_MIN, Z_MAX - z) / FADE_DISTANCE;
         whale.root.setEnabled(fade > 0);
         if( fade <= 0 ) return;
         whale.root.scaling.setAll(Math.min(fade, 1));
-        // Position sur la courbe, et regard vers le point suivant (vers -Z)
         const here = getCurve(z, index);
         const next = getCurve(z - 1, index);
         whale.root.position.set(here.x, here.y, z);

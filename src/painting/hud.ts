@@ -2,25 +2,11 @@ import { type Color3 } from "@babylonjs/core";
 import { COLORS, HUD } from "./config.ts";
 import { hooksRenderLoop } from "./controls/refresh.ts";
 
-/*
-    Affichage tête haute, en HTML par-dessus la scène :
-    - les pastilles des couleurs récupérées, en haut à gauche (vides, puis remplies) ;
-    - le message de l'action possible, en bas au centre (« [E] Monter », « [Clic] Actionner le levier »…) ;
-    - un petit viseur au centre quand on tient le pistolet.
-    Les modules proposent leur message par les hooks hudMessages ; le premier non nul s'affiche.
- */
-
-/* VARIABLES */
-// Configurations
 const { DOT_SIZE, FONT, TEXT_COLOR } = HUD;
-// Messages proposés, clé 'element.action' ; null = rien à dire
 export const hudMessages:Map<string, () => string | null> = new Map();
-// Dernier message affiché (le DOM n'est touché que s'il change)
 let shownMessage:string | null = null;
 let crosshairWanted = false;
 
-/* ÉLÉMENTS */
-// Calque qui couvre l'écran sans capter la souris
 const layer = document.createElement("div");
 layer.id = "hud";
 Object.assign(layer.style, {
@@ -33,7 +19,6 @@ Object.assign(layer.style, {
     display      : "none",
 });
 document.body.appendChild(layer);
-// Pastilles : une par tableau, contour blanc, remplies à la récupération
 const dotsBox = document.createElement("div");
 Object.assign(dotsBox.style, { position:"absolute", top:"18px", left:"18px", display:"flex", gap:"10px" });
 const dots = COLORS.LIST.map(() => {
@@ -50,7 +35,6 @@ const dots = COLORS.LIST.map(() => {
     return dot;
 });
 layer.appendChild(dotsBox);
-// Message d'action
 const message = document.createElement("div");
 Object.assign(message.style, {
     position : "absolute",
@@ -61,7 +45,6 @@ Object.assign(message.style, {
     letterSpacing: ".04em",
 });
 layer.appendChild(message);
-// Viseur
 const crosshair = document.createElement("div");
 Object.assign(crosshair.style, {
     position    : "absolute",
@@ -77,14 +60,12 @@ Object.assign(crosshair.style, {
 });
 layer.appendChild(crosshair);
 
-// Modes de tir du pistolet, en bas à droite (seulement dans les tableaux qui les proposent)
 const modesBox = document.createElement("div");
 Object.assign(modesBox.style, {
     position: "absolute", right:"18px", bottom:"18px", display:"none", gap:"8px", fontSize:"16px",
 });
 layer.appendChild(modesBox);
 
-// Combat : nom et barre de vie du boss en haut au centre, vies du joueur dessous
 const bossBox = document.createElement("div");
 Object.assign(bossBox.style, {
     position:"absolute", top:"18px", left:"50%", width:"min(460px, 60%)", transform:"translateX(-50%)",
@@ -101,7 +82,6 @@ Object.assign(bossFill.style, {
     height:"100%", width:"100%", background:"linear-gradient(90deg, #6e0b05, #ff5a1a, #ffd27a)", transition:"width .25s",
 });
 bossTrack.appendChild(bossFill);
-// Bouclier : fine barre dorée sous la vie
 const shieldTrack = document.createElement("div");
 Object.assign(shieldTrack.style, {
     height:"4px", marginTop:"3px", borderRadius:"2px", overflow:"hidden", display:"none", background:"rgba(0, 0, 0, .45)",
@@ -114,8 +94,6 @@ Object.assign(livesRow.style, { marginTop:"8px", fontSize:"15px", letterSpacing:
 bossBox.append(bossName, bossTrack, shieldTrack, livesRow);
 layer.appendChild(bossBox);
 
-/* CONTRÔLES */
-// Combat contre un boss : son nom, sa vie (0 à 1), son bouclier (0 à 1, null : aucun), les vies du joueur ; null pour cacher
 export type HudBoss = { name:string, health:number, shield:number | null, lives:number, maxLives:number };
 export function setBossBar(boss:HudBoss | null):void {
     bossBox.style.display = boss ? "block" : "none";
@@ -126,7 +104,6 @@ export function setBossBar(boss:HudBoss | null):void {
     shieldFill.style.width = `${Math.max(boss.shield ?? 0, 0) * 100}%`;
     livesRow.textContent = "✦".repeat(boss.lives) + "✧".repeat(Math.max(boss.maxLives - boss.lives, 0));
 }
-// Modes de tir : liste (touche, nom, couleur de la pastille) et mode choisi ; null pour cacher
 export type HudShotMode = { key:string, label:string, color:Color3 };
 export function setShotModes(modes:HudShotMode[] | null, selected:number = 0):void {
     modesBox.style.display = modes ? "flex" : "none";
@@ -145,22 +122,17 @@ export function setShotModes(modes:HudShotMode[] | null, selected:number = 0):vo
         return chip;
     }));
 }
-// Affiche / cache tout le HUD (écran titre, transitions, fin)
 export function setHudVisible(visible:boolean):void {
     layer.style.display = visible ? "block" : "none";
 }
-// Remplit la pastille d'un tableau avec sa couleur
 export function fillHudColor(name:string, color:Color3):void {
     const index = COLORS.LIST.findIndex(entry => entry.NAME === name);
     if( index >= 0 ) dots[index].style.backgroundColor = color.toHexString();
 }
-// Viseur au centre de l'écran (quand le pistolet est en main)
 export function setCrosshair(visible:boolean):void {
     crosshairWanted = visible;
 }
 
-/* MISE À JOUR */
-// Premier message disponible, et viseur seulement souris capturée
 hooksRenderLoop.set('hud.update', () => {
     let text:string | null = null;
     for( const getMessage of hudMessages.values() ) {

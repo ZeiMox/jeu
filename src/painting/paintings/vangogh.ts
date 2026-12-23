@@ -12,38 +12,22 @@ import { createColorShard } from "./color_shard.ts";
 import { createSwirlSky } from "./swirl_sky.ts";
 import { activeZone, createRandom, createZone, createZoneMaterial } from "./zone.ts";
 
-/*
-    Tableau 2 — La Nuit étoilée (Vincent van Gogh, 1889) → jaune.
-    Une œuvre très personnelle : le tumulte intérieur du peintre face à l'immensité du ciel.
-    En entrant, on reconnaît le tableau : le village bleu, l'église, le cyprès en flammes, le ciel qui tourbillonne.
-    Puis tout se fige : il ne reste qu'une toile écrue, à peine esquissée. Le pistolet lui redonne vie,
-    là où l'on tire et comme on veut, sans modèle à recopier :
-    - Tourbillon : le ciel tourne autour du point visé ; les maisons, l'église, le cyprès ondulent ; le sol ondoie ;
-    - Étoile : une étoile naît dans le ciel ; ailleurs, une petite étoile se pose et les fenêtres s'allument ;
-    - Couleur : une touche de la couleur de la palette, qui s'étale dans le ciel ou colore ce qu'elle touche.
-    On se promène librement. Au bout de deux minutes, l'éclat jaune apparaît près du cadre : on part quand on veut.
- */
-
-/* TYPES */
-// Un élément du village qui peut reprendre vie : couleur, vie, ondulation
 type Paintable = {
-    pivot      : TransformNode,        // Ce qui ondule
+    pivot      : TransformNode,
     baseRotation: Vector3,
     baseScaling : Vector3,
-    aliveColor : Color3,               // Couleur vivante (celle du tableau, ou la dernière peinte)
-    life       : number,               // 0 : figé, 1 : vivant
+    aliveColor : Color3,
+    life       : number,
     lifeTarget : number,
-    sway       : number,               // Ondulation (tourbillon), 0 à 1
+    sway       : number,
     swayTarget : number,
     phase      : number,
-    windows    : WindowSet | null,     // Fenêtres qui s'allument (maisons de la rue, église)
-    show       : (life:number, color:Color3) => void, // Affiche la couleur pour une vie donnée
+    windows    : WindowSet | null,
+    show       : (life:number, color:Color3) => void,
 };
 type WindowSet = { material:StandardMaterial, lit:boolean, glow:number, light:number };
 type Wave = { x:number, z:number, strength:number };
 
-/* VARIABLES */
-// Configurations
 const {
     GROUND_RADIUS, GROUND_COLOR, HILL_COUNT, HILL_RING, HILL_SIZE_MIN, HILL_SIZE_MAX, HILL_ALIVE,
     STREET_ROWS, BACK_ROWS, HOUSE_Z_MIN, HOUSE_Z_MAX, HOUSE_SPACING, HOUSE_JITTER, HOUSE_GAP_RATE, HOUSE_SCALE_MIN, HOUSE_SCALE_MAX,
@@ -58,21 +42,18 @@ const {
     SEED
 } = ZONES.VANGOGH;
 const random = createRandom(SEED);
-// États
 const paintables:Paintable[] = [];
-const paintableByMesh = new Map<AbstractMesh, Paintable>(); // Mesh touchée → élément
-let time        = 0;   // Temps (ondulations, scintillement)
-let introTime   = 0;   // Depuis l'entrée dans le tableau
-let alive       = 1;   // Vie de tout le tableau (intro), 1 puis 0
-let shotsLanded = 0;   // Tirs reçus par le tableau (l'atmosphère de la nuit revient avec eux)
-let paintedTime = 0;   // Temps passé dans le tableau (cumulé)
-let done        = false; // Deux minutes passées : éclat et sortie
-let doneTime    = 0;   // Depuis que c'est le cas (message)
+const paintableByMesh = new Map<AbstractMesh, Paintable>();
+let time        = 0;
+let introTime   = 0;
+let alive       = 1;
+let shotsLanded = 0;
+let paintedTime = 0;
+let done        = false;
+let doneTime    = 0;
 
-/* ZONE */
 export const vangoghZone = createZone(ZONES.VANGOGH);
 const root = vangoghZone.root;
-// Atmosphère propre (copie) : elle glisse de la toile figée vers la nuit, au fil des tirs
 const atmosphere = {
     ...ZONES.VANGOGH.ATMOSPHERE,
     FOG_COLOR     : ZONES.VANGOGH.ATMOSPHERE.FOG_COLOR.clone(),
@@ -81,18 +62,12 @@ const atmosphere = {
 };
 vangoghZone.atmosphere = atmosphere;
 
-/* MATÉRIAUX */
-// Maisons et collines : blancs, la couleur vient de chaque instance ; toits plus sombres
 const wallMaterial = createZoneMaterial("vangogh.wallMaterial", Color3.White());
 const roofMaterial = createZoneMaterial("vangogh.roofMaterial", new Color3(DEAD.ROOF_SHADE, DEAD.ROOF_SHADE, DEAD.ROOF_SHADE));
-// Église : ses propres matériaux (elle se peint d'un bloc)
 const churchWallMaterial = createZoneMaterial("vangogh.church.wallMaterial", DEAD.HOUSE.clone());
 const churchRoofMaterial = createZoneMaterial("vangogh.church.roofMaterial", DEAD.HOUSE.scale(DEAD.ROOF_SHADE));
-// Porte de l'église : elle s'allume comme une fenêtre
 const doorMaterial = createZoneMaterial("vangogh.doorMaterial", Color3.Black(), WINDOW_DARK.clone());
 
-/* OUTILS */
-// Toit à deux pentes : triangle (largeur, hauteur) extrudé sur une profondeur, centré, base en y = 0
 function createRoof(name:string, width:number, height:number, depth:number, material:StandardMaterial):Mesh {
     const shape = [new Vector3(-width / 2, 0, 0), new Vector3(0, height, 0), new Vector3(width / 2, 0, 0), new Vector3(-width / 2, 0, 0)];
     const path  = [new Vector3(0, 0, -depth / 2), new Vector3(0, 0, depth / 2)];
@@ -100,17 +75,14 @@ function createRoof(name:string, width:number, height:number, depth:number, mate
     roof.material = material;
     return roof;
 }
-// Contour sombre façon trait de pinceau
 function outline(mesh:Mesh):void {
     mesh.renderOutline = true;
     mesh.outlineColor  = OUTLINE_COLOR;
     mesh.outlineWidth  = OUTLINE_WIDTH;
 }
-// Couleur d'instance (maisons, collines)
 function setInstanceColor(instance:InstancedMesh, color:Color3):void {
     (instance.instancedBuffers.color as Color4).set(color.r, color.g, color.b, 1);
 }
-// Enregistre un élément du village qui peut reprendre vie
 function addPaintable(pivot:TransformNode, meshes:AbstractMesh[], aliveColor:Color3, show:Paintable["show"], windows:WindowSet | null = null):Paintable {
     const paintable:Paintable = {
         pivot, baseRotation:pivot.rotation.clone(), baseScaling:pivot.scaling.clone(),
@@ -120,15 +92,12 @@ function addPaintable(pivot:TransformNode, meshes:AbstractMesh[], aliveColor:Col
     for( const mesh of meshes ) paintableByMesh.set(mesh, paintable);
     return paintable;
 }
-// Couleur affichée d'un élément pour une vie donnée : de la couleur figée vers sa couleur vivante
 const showColor = new Color3();
 function mixColor(dead:Color3, paintable:Paintable, life:number):Color3 {
     Color3.LerpToRef(dead, paintable.aliveColor, life, showColor);
     return showColor;
 }
 
-/* SOL */
-// Collision : un disque plat invisible. Visuel : une grille fine dont on peint les sommets et que les tourbillons font onduler
 const groundCollider = MeshBuilder.CreateCylinder("vangogh.groundCollider", { diameter:GROUND_RADIUS * 2, height:1, tessellation:48 }, scene);
 groundCollider.position.y      = -.5;
 groundCollider.isVisible       = false;
@@ -143,13 +112,12 @@ const groundPositions = ground.getVerticesData(VertexBuffer.PositionKind)!;
 const groundIndices   = ground.getIndices()!;
 const groundNormals   = ground.getVerticesData(VertexBuffer.NormalKind)!;
 const groundCount     = groundPositions.length / 3;
-const groundRest      = Float32Array.from(groundPositions);              // Hauteur au repos (bord enfoncé)
-const groundLife      = new Float32Array(groundCount);                   // Vie de chaque sommet
-const groundPaint     = new Float32Array(groundCount * 3);               // Couleur vivante de chaque sommet
-const groundShade     = Float32Array.from({ length:groundCount }, () => .88 + random() * .24); // Touches irrégulières
+const groundRest      = Float32Array.from(groundPositions);
+const groundLife      = new Float32Array(groundCount);
+const groundPaint     = new Float32Array(groundCount * 3);
+const groundShade     = Float32Array.from({ length:groundCount }, () => .88 + random() * .24);
 const groundColors    = new Float32Array(groundCount * 4);
 for( let v = 0; v < groundCount; v++ ) {
-    // Au-delà du disque, le sol plonge sous les collines
     if( Math.hypot(groundRest[v * 3], groundRest[v * 3 + 2]) > GROUND_RADIUS ) groundRest[v * 3 + 1] = -1.5;
     groundPositions[v * 3 + 1] = groundRest[v * 3 + 1];
     groundPaint.set(GROUND_COLOR.asArray(), v * 3);
@@ -157,7 +125,6 @@ for( let v = 0; v < groundCount; v++ ) {
 ground.setVerticesData(VertexBuffer.ColorKind, groundColors, true);
 let groundDirty = true;
 const waves:Wave[] = [];
-// Couleur des sommets selon leur vie (et celle de tout le tableau)
 function paintGround():void {
     for( let v = 0; v < groundCount; v++ ) {
         const life = Math.max(alive, groundLife[v]);
@@ -170,7 +137,6 @@ function paintGround():void {
     ground.updateVerticesData(VertexBuffer.ColorKind, groundColors);
     groundDirty = false;
 }
-// Touche de couleur au sol autour d'un point (local), bord irrégulier ; color null : la couleur reste, seule la vie revient
 function paintGroundAt(x:number, z:number, radius:number, color:Color3 | null, strength:number = 1):void {
     for( let v = 0; v < groundCount; v++ ) {
         const distance = Math.hypot(groundRest[v * 3] - x, groundRest[v * 3 + 2] - z) / (radius * (.75 + groundShade[v]));
@@ -181,7 +147,6 @@ function paintGroundAt(x:number, z:number, radius:number, color:Color3 | null, s
     }
     groundDirty = true;
 }
-// Ondulations : spirales qui se propagent autour de chaque tourbillon tiré au sol
 function waveGround():void {
     const { AMPLITUDE, RADIUS, WAVELENGTH, SPEED, SPIRAL } = GROUND_WAVES;
     for( let v = 0; v < groundCount; v++ ) {
@@ -204,8 +169,6 @@ function waveGround():void {
     ground.updateVerticesData(VertexBuffer.NormalKind, groundNormals);
 }
 
-/* COLLINES */
-// Collines rondes au bord du village (couleur par instance)
 const hillModel = MeshBuilder.CreateSphere("vangogh.hill", { diameter:1, segments:12 }, scene);
 hillModel.material  = wallMaterial;
 hillModel.isVisible = false;
@@ -223,7 +186,6 @@ for( let i = 0; i < HILL_COUNT; i++ ) {
     hill.parent          = root;
     const paintable = addPaintable(hill, [hill], HILL_ALIVE, (life) => setInstanceColor(hill, mixColor(DEAD.HILL, paintable, life)));
 }
-// Collines bleues au loin : silhouette ondulée en anneau, couleur plate qui suit l'atmosphère
 const farHillsMaterial = createZoneMaterial("vangogh.farHillsMaterial", Color3.Black(), DEAD.FAR_HILLS.clone());
 {
     const { DISTANCE, HEIGHT_MIN, HEIGHT_MAX } = FAR_HILLS;
@@ -246,8 +208,6 @@ const farHillsMaterial = createZoneMaterial("vangogh.farHillsMaterial", Color3.B
     farHills.parent     = root;
 }
 
-/* MAISONS */
-// Corps d'une maison (murs + toit), sans fenêtres : modèle commun à toutes, en instances colorées une à une
 function createHouseModel():Mesh {
     const walls = MeshBuilder.CreateBox("vangogh.house.walls", { width:HOUSE_WIDTH, height:HOUSE_HEIGHT, depth:HOUSE_DEPTH }, scene);
     walls.position.y = HOUSE_HEIGHT / 2;
@@ -264,7 +224,6 @@ function createHouseModel():Mesh {
     return model;
 }
 const houseModel = createHouseModel();
-// Une maison placée (façade -Z local tournée vers la rue), de taille un peu variable
 function placeHouse(name:string, x:number, z:number):InstancedMesh {
     const house = houseModel.createInstance(name);
     house.position.set(x + (random() - .5) * HOUSE_JITTER, 0, z + (random() - .5) * HOUSE_JITTER);
@@ -275,7 +234,6 @@ function placeHouse(name:string, x:number, z:number):InstancedMesh {
     house.parent          = root;
     return house;
 }
-// Fenêtres d'une maison de la rue : deux carreaux sur la façade, un matériau propre (éteint au départ)
 function createWindows(name:string, house:InstancedMesh):{ windows:Mesh, set:WindowSet } {
     const panes = [-1, 1].map(side => {
         const pane = MeshBuilder.CreatePlane(`${name}.pane`, { size:WINDOW_SIZE }, scene);
@@ -285,17 +243,15 @@ function createWindows(name:string, house:InstancedMesh):{ windows:Mesh, set:Win
     const windows = Mesh.MergeMeshes(panes, true, true)!;
     windows.name = name;
     const material = createZoneMaterial(`${name}.material`, Color3.Black(), WINDOW_DARK.clone());
-    material.backFaceCulling = false; // Le carreau se voit quel que soit le sens de ses faces
+    material.backFaceCulling = false;
     windows.material = material;
     windows.parent   = house;
     return { windows, set:{ material, lit:false, glow:0, light:0 } };
 }
-// Une maison qui peut reprendre vie
 function addHouse(house:InstancedMesh, meshes:AbstractMesh[], windows:WindowSet | null):Paintable {
     const paintable = addPaintable(house, meshes, WALL_COLOR, (life) => setInstanceColor(house, mixColor(DEAD.HOUSE, paintable, life)), windows);
     return paintable;
 }
-// Rangées de la rue : une maison à chaque emplacement, face à face deux à deux ; une lumière par paire
 const streetLights:{ light:PointLight, windows:WindowSet[] }[] = [];
 let streetIndex = 0;
 for( let z = HOUSE_Z_MIN; z <= HOUSE_Z_MAX; z += HOUSE_SPACING ) {
@@ -307,7 +263,6 @@ for( let z = HOUSE_Z_MIN; z <= HOUSE_Z_MAX; z += HOUSE_SPACING ) {
         addHouse(house, [house, windows], set);
         pair.push(set);
     }
-    // Lumière toujours active, d'intensité nulle tant que la paire est éteinte (pas de recompilation des shaders)
     const light = new PointLight(`vangogh.streetLight.${streetLights.length}`, new Vector3(0, STREET_LIGHT_Y, z), scene);
     light.diffuse   = STREET_LIGHT_COLOR;
     light.specular  = Color3.Black();
@@ -316,7 +271,6 @@ for( let z = HOUSE_Z_MIN; z <= HOUSE_Z_MAX; z += HOUSE_SPACING ) {
     light.parent    = root;
     streetLights.push({ light, windows:pair });
 }
-// Rangées du fond : maisons aveugles, avec quelques trous
 let backIndex = 0;
 for( const rowX of BACK_ROWS ) {
     for( let z = HOUSE_Z_MIN; z <= HOUSE_Z_MAX; z += HOUSE_SPACING ) {
@@ -326,8 +280,6 @@ for( const rowX of BACK_ROWS ) {
     }
 }
 
-/* ÉGLISE */
-// Nef, tour carrée et clocher pointu, au bout de la rue, sous un même pivot (elle ondule d'un bloc)
 const churchRoot = new TransformNode("vangogh.church", scene);
 churchRoot.position.copyFrom(CHURCH_POSITION);
 churchRoot.parent = root;
@@ -343,7 +295,6 @@ const spire = MeshBuilder.CreateCylinder("vangogh.church.spire", { diameterTop:0
 spire.position.copyFrom(tower.position).addInPlaceFromFloats(0, (TOWER_SIZE.y + SPIRE_HEIGHT) / 2, 0);
 spire.rotation.y = Math.PI / 4;
 spire.material   = churchRoofMaterial;
-// Porte au pied de la tour, qui s'allume comme une fenêtre
 const door = MeshBuilder.CreatePlane("vangogh.church.door", { width:WINDOW_SIZE * 1.6, height:WINDOW_SIZE * 3 }, scene);
 door.position.set(0, WINDOW_SIZE * 1.5, -CHURCH_SIZE.z / 2 - TOWER_SIZE.z / 2 - WINDOW_OFFSET);
 door.material = doorMaterial;
@@ -359,8 +310,6 @@ const church = addPaintable(churchRoot, churchParts, WALL_COLOR, (life) => {
     showColor.scaleToRef(DEAD.ROOF_SHADE, churchRoofMaterial.diffuseColor);
 }, { material:doorMaterial, lit:false, glow:0, light:0 });
 
-/* CYPRÈS */
-// Une flamme : profil ondulé qui s'affine vers le haut, tourné autour de l'axe, puis torsadé
 function createFlame(name:string, height:number, radius:number, phase:number):Mesh {
     const steps = 24;
     const shape:Vector3[] = [];
@@ -371,7 +320,6 @@ function createFlame(name:string, height:number, radius:number, phase:number):Me
         shape.push(new Vector3(r, t * height, 0));
     }
     const flame = MeshBuilder.CreateLathe(name, { shape, tessellation:9 }, scene);
-    // Torsion : chaque sommet tourne autour de l'axe selon sa hauteur ; nuances en gris (la couleur vient du matériau)
     const positions = flame.getVerticesData("position")!;
     const colors:number[] = [];
     for( let i = 0; i < positions.length; i += 3 ) {
@@ -387,7 +335,6 @@ function createFlame(name:string, height:number, radius:number, phase:number):Me
     flame.setVerticesData("color", colors);
     return flame;
 }
-// Bouquet de flammes autour du tronc, la plus haute au centre ; fusionné en un seul mesh à facettes
 const flames = Array.from({ length:CYPRESS_FLAMES }, (_, i) => {
     const center = i === 0;
     const angle  = i / (CYPRESS_FLAMES - 1) * Math.PI * 2;
@@ -406,14 +353,11 @@ cypress.material        = cypressMaterial;
 cypress.checkCollisions = true;
 cypress.parent          = root;
 outline(cypress);
-// Figé : couleur écrue plate (émissive) ; vivant : son vert sombre, ou la couleur peinte
 const cypressPaintable = addPaintable(cypress, [cypress], CYPRESS_COLOR, (life) => {
     cypressPaintable.aliveColor.scaleToRef(life, cypressMaterial.diffuseColor);
     DEAD.CYPRESS.scaleToRef(1 - life, cypressMaterial.emissiveColor);
 });
 
-/* CIEL */
-// Étoiles d'origine tirées au hasard devant le village
 const stars = Array.from({ length:STAR_COUNT }, () => {
     const azimuth = (random() * 2 - 1) * STAR_AZIMUTH;
     return {
@@ -433,8 +377,6 @@ const sky = createSwirlSky("vangogh.sky", root, {
     userStar:{ max:SKY_STAR.MAX, sizeMin:SKY_STAR.SIZE_MIN, sizeMax:SKY_STAR.SIZE_MAX, grow:SKY_STAR.GROW, life:SKY_STAR.LIFE },
 });
 
-/* ÉTOILES POSÉES */
-// Petites étoiles lumineuses laissées par le mode Étoile sur le sol et les murs ; les plus anciennes s'effacent
 const stickerMaterial = new StandardMaterial("vangogh.sticker.material", scene);
 stickerMaterial.emissiveColor   = STICKERS.GLOW;
 stickerMaterial.disableLighting = true;
@@ -453,19 +395,14 @@ function addSticker(local:Vector3):void {
     if( stickers.length > STICKERS.MAX ) stickers.shift()!.mesh.dispose();
 }
 
-/* ÉCLAT JAUNE ET SORTIE */
-// Au bout de deux minutes dans le tableau, l'éclat apparaît devant le cadre, et le cadre permet de sortir
 createColorShard(vangoghZone, SHARD_POSITION, () => done);
 const portal = vangoghZone.exit!;
 portal.setEnabled(false);
 
-/* TIRS */
-// Un tir touche le décor du tableau : selon le mode, il ranime, fait onduler ou allume ce qu'il touche
 export function paintHit(mesh:AbstractMesh, point:Vector3, shot:Shot):void {
     if( activeZone !== vangoghZone ) return;
     shotsLanded++;
     const local = point.subtract(root.position);
-    // Le sol
     if( mesh === ground ) {
         if( shot.mode === "swirl" ) {
             waves.push({ x:local.x, z:local.z, strength:0 });
@@ -479,7 +416,6 @@ export function paintHit(mesh:AbstractMesh, point:Vector3, shot:Shot):void {
         else paintGroundAt(local.x, local.z, GROUND_PAINT_RADIUS, shot.color);
         return;
     }
-    // Un élément du village
     const paintable = paintableByMesh.get(mesh);
     if( !paintable ) return;
     if( shot.mode === "swirl" ) {
@@ -497,7 +433,6 @@ export function paintHit(mesh:AbstractMesh, point:Vector3, shot:Shot):void {
         if( paintable.windows ) paintable.windows.lit = true;
     }
 }
-// Un tir part dans le ciel : tourbillon, étoile ou tache de couleur dans sa direction
 export function paintSky(direction:Vector3, shot:Shot):void {
     if( activeZone !== vangoghZone ) return;
     shotsLanded++;
@@ -506,8 +441,6 @@ export function paintSky(direction:Vector3, shot:Shot):void {
     else sky.addPaint(direction, shot.color);
 }
 
-/* MISE À JOUR */
-// Vie de tout le tableau pendant l'intro : vivant, puis il se fige
 function updateIntro(dt:number):void {
     const before = alive;
     introTime += dt;
@@ -515,7 +448,6 @@ function updateIntro(dt:number):void {
     if( alive !== before ) groundDirty = true;
     sky.setAlive(alive);
 }
-// Atmosphère : de la toile figée vers la nuit, selon l'intro et les tirs reçus
 function updateAtmosphere():void {
     const night = Math.max(alive, Math.min(shotsLanded / LIFE_SHOTS, 1));
     const { ATMOSPHERE } = ZONES.VANGOGH;
@@ -527,13 +459,11 @@ function updateAtmosphere():void {
     atmosphere.AMBIENT_INTENSITY = Scalar.Lerp(deadAtmosphere.AMBIENT_INTENSITY, ATMOSPHERE.AMBIENT_INTENSITY, night);
     Color3.LerpToRef(DEAD.FAR_HILLS, FAR_HILLS.COLOR, night, farHillsMaterial.emissiveColor);
 }
-// Éléments du village : vie, couleur, ondulation, fenêtres
 function updatePaintables(dt:number):void {
     for( const paintable of paintables ) {
         paintable.life = Math.min(paintable.life + REVIVE_SPEED * dt, paintable.lifeTarget);
         paintable.sway = Math.min(paintable.sway + SWAY.GROW * dt, paintable.swayTarget);
         paintable.show(Math.max(alive, paintable.life), paintable.aliveColor);
-        // Ondulation : il penche d'un côté puis de l'autre et respire, comme les lignes du peintre
         if( paintable.sway > 0 ) {
             const angle = time * SWAY.SPEED + paintable.phase;
             const { pivot, baseRotation, baseScaling, sway } = paintable;
@@ -544,7 +474,6 @@ function updatePaintables(dt:number):void {
             );
             pivot.scaling.set(baseScaling.x, baseScaling.y * (1 + Math.sin(angle * 2) * SWAY.BREATH * sway), baseScaling.z);
         }
-        // Fenêtres : allumées pendant l'intro, puis par les tirs
         const windows = paintable.windows;
         if( windows ) {
             windows.glow = Math.min(windows.glow + (windows.lit ? dt / WINDOW_FADE : 0), 1);
@@ -552,18 +481,15 @@ function updatePaintables(dt:number):void {
             Color3.LerpToRef(WINDOW_DARK, WINDOW_GLOW, windows.light, windows.material.emissiveColor);
         }
     }
-    // Une lumière par paire de maisons de la rue, selon leurs fenêtres
     for( const { light, windows } of streetLights ) {
         light.intensity = (windows[0].light + windows[1].light) / 2 * STREET_LIGHT_INTENSITY;
     }
 }
-// Sol : ondulations, couleurs
 function updateGround(dt:number):void {
     for( const wave of waves ) wave.strength = Math.min(wave.strength + GROUND_WAVES.GROW * dt, 1);
     if( waves.length > 0 ) waveGround();
     if( groundDirty ) paintGround();
 }
-// Étoiles posées qui scintillent
 function updateStickers():void {
     for( const { mesh, phase } of stickers ) {
         mesh.scaling.setAll(.75 + .35 * Math.sin(time * STICKERS.TWINKLE + phase));
@@ -579,20 +505,16 @@ hooksRenderLoop.set('vangogh.update', (dt:number) => {
     updatePaintables(dt);
     updateGround(dt);
     updateStickers();
-    // Deux minutes passées : éclat et sortie
     paintedTime += dt;
     if( !done && paintedTime >= EXIT_TIME ) done = true;
     if( done ) doneTime += dt;
     portal.setEnabled(done || hasColor("vangogh"));
 });
 
-/* ENTRÉE / SORTIE */
-// À chaque entrée : le tableau vivant, puis il se fige (les traces déjà peintes restent) ; modes de tir proposés
 vangoghZone.onEnter.push(() => {
     introTime = 0;
     alive     = 1;
     groundDirty = true;
-    // Test : on arrive ici sans être passé par Friedrich, le pistolet est donné
     if( DEBUG.GIVE_WEAPON && !isWeaponEquipped() ) {
         weaponRoot.setEnabled(true);
         equipWeapon();
@@ -601,8 +523,6 @@ vangoghZone.onEnter.push(() => {
 });
 vangoghZone.onExit.push(() => setWeaponModes(null));
 
-/* HUD */
-// Titre pendant le tableau vivant, puis l'invitation à peindre, puis la sortie
 hudMessages.set('vangogh.story', () => {
     if( activeZone !== vangoghZone ) return null;
     if( introTime < INTRO_HOLD ) return "La Nuit étoilée · Vincent van Gogh, 1889";

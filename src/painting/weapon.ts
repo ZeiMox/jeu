@@ -11,52 +11,30 @@ import { setFigureHolding } from "./player_body.ts";
 import { particlesTexture } from "./particles.ts";
 import { setCrosshair, setShotModes } from "./hud.ts";
 
-/*
-    Pistolet à peinture : trouvé dans le tableau 1, il se tient ensuite dans la main du joueur.
-    Clic gauche (souris capturée) : une boule de peinture part vers le centre de l'écran, retombe un peu,
-    et éclabousse ce qu'elle touche. Il tire la dernière couleur obtenue.
-    Les impacts sont transmis aux hooks weaponHits (décor de Van Gogh, démons de Martin…) ; un tir qui ne
-    touche rien file droit et « touche le ciel » : hooks weaponSkyHits (avec sa direction).
-    Certains tableaux proposent des modes de tir (tourbillon, étoile, couleur), choisis avec 1 / 2 / 3 ou la molette.
- */
-
-/* TYPES */
-// Un tir : son mode et sa couleur
 export type Shot = { mode:string, color:Color3 };
 type Projectile = { mesh:Mesh; velocity:Vector3; age:number; shot:Shot; sky:boolean; homing:boolean };
 
-/* VARIABLES */
-// Configurations
 const {
     BODY_SIZE, BARREL_LENGTH, BARREL_RADIUS, TANK_RADIUS, GRIP_SIZE, BODY_COLOR, DEFAULT_PAINT, PAINT_GLOW,
     HAND_POSITION, FIRE_DELAY, SPEED, GRAVITY, AIM_RANGE, PROJECTILE_SIZE, PROJECTILE_LIFE, MAX_PROJECTILES,
     SPLASH_COUNT, SPLASH_CAPACITY, SPLASH_SIZE_MIN, SPLASH_SIZE_MAX, SPLASH_LIFE_MIN, SPLASH_LIFE_MAX,
     SPLASH_POWER_MIN, SPLASH_POWER_MAX, SPLASH_GRAVITY, PALETTE, SKY_SHOT_TIME, HOMING_CONE, HOMING_TURN, HOMING_RANGE
 } = WEAPON;
-// Mode utilisé quand le tableau ne propose pas de modes
 const DEFAULT_MODE = "color";
-// Hooks appelés à chaque impact, clé 'element.action' : mesh touchée, point d'impact, tir
 export const weaponHits:Map<string, (mesh:AbstractMesh, point:Vector3, shot:Shot) => void> = new Map();
-// Hooks appelés quand un tir part dans le vide : direction du tir (monde), tir
 export const weaponSkyHits:Map<string, (direction:Vector3, shot:Shot) => void> = new Map();
-// Hooks qui donnent les cibles des tirs à tête chercheuse (positions dans le monde)
 export const weaponTargets:Map<string, () => Vector3[]> = new Map();
-// États
 let equipped = false;
-// Premier tir effectué
 let fired = false;
 let cooldown = 0;
 const projectiles:Projectile[] = [];
 const paint = DEFAULT_PAINT.clone();
-let modes:WeaponMode[] | null = null; // Modes proposés par le tableau en cours (null : tir simple)
+let modes:WeaponMode[] | null = null;
 let modeIndex    = 0;
 let paletteIndex = 0;
 
-/* ROOT */
 export const weaponRoot = new TransformNode("weapon.root", scene);
 
-/* MATÉRIAUX */
-// Corps doré, réserve et projectiles de la couleur de la peinture
 const bodyMaterial = new StandardMaterial("weapon.bodyMaterial", scene);
 bodyMaterial.diffuseColor  = BODY_COLOR;
 bodyMaterial.specularColor = BODY_COLOR;
@@ -65,8 +43,6 @@ paintMaterial.diffuseColor  = paint;
 paintMaterial.emissiveColor = paint.scale(PAINT_GLOW);
 paintMaterial.specularColor = Color3.Black();
 
-/* GÉNÉRATION DU PISTOLET */
-// Corps, canon vers l'avant (+Z), poignée, réserve de peinture sur le dessus
 const body = MeshBuilder.CreateBox("weapon.body", { width:BODY_SIZE.x, height:BODY_SIZE.y, depth:BODY_SIZE.z }, scene);
 const barrel = MeshBuilder.CreateCylinder("weapon.barrel", { height:BARREL_LENGTH, diameter:BARREL_RADIUS * 2, tessellation:10 }, scene);
 barrel.rotation.x = Math.PI / 2;
@@ -81,13 +57,10 @@ for( const part of [body, barrel, grip, tank] ) {
     part.parent     = weaponRoot;
     part.isPickable = false;
 }
-// Bout du canon : point de départ des tirs
 const muzzle = new TransformNode("weapon.muzzle", scene);
 muzzle.parent     = weaponRoot;
 muzzle.position.z = BODY_SIZE.z / 2 + BARREL_LENGTH;
 
-/* ÉCLABOUSSURES */
-// Un seul système, émis à la demande au point d'impact
 const splashEmitter = Vector3.Zero();
 const splash = new ParticleSystem("weapon.splash", SPLASH_CAPACITY, scene);
 splash.particleTexture = particlesTexture;
@@ -105,12 +78,9 @@ splash.gravity         = SPLASH_GRAVITY;
 splash.blendMode       = ParticleSystem.BLENDMODE_STANDARD;
 splash.start();
 
-/* OUTILS */
-// Ce que la peinture peut toucher : le décor visible
 function isTarget(mesh:AbstractMesh):boolean {
     return mesh.isPickable && mesh.isVisible && mesh.isEnabled() && !mesh.name.startsWith("weapon.");
 }
-// Éclaboussure de la couleur de la peinture
 function splashAt(point:Vector3, color:Color3):void {
     splashEmitter.copyFrom(point);
     splash.color1    = new Color4(color.r, color.g, color.b, 1);
@@ -119,50 +89,39 @@ function splashAt(point:Vector3, color:Color3):void {
     splash.manualEmitCount = SPLASH_COUNT;
 }
 
-/* MODES DE TIR */
-// Couleur du prochain tir d'un mode (mode Couleur : la couleur suivante de la palette)
 function getModeColor(index:number):Color3 {
     return modes?.[index].COLOR ?? PALETTE[paletteIndex % PALETTE.length];
 }
-// Met à jour la barre des modes du HUD
 function showModes():void {
     setShotModes(modes
         ? modes.map(({ LABEL }, i) => ({ key:String(i + 1), label:LABEL, color:getModeColor(i) }))
         : null, modeIndex);
 }
-// Choisit un mode
 function selectMode(index:number):void {
     if( !modes || index === modeIndex ) return;
     modeIndex = index;
     showModes();
 }
-// Clavier : touches 1 / 2 / 3… selon le rang du mode
 function readModeKeys(keys:Keys):void {
     if( !modes || !equipped ) return;
     modes.forEach((_, i) => {
         if( keys[`Digit${i + 1}`] || keys[`Numpad${i + 1}`] ) selectMode(i);
     });
 }
-// Molette : mode suivant / précédent
 function scrollMode(direction:number):void {
     if( !modes || !equipped ) return;
     selectMode((modeIndex + direction + modes.length) % modes.length);
 }
 
-/* TIR */
-// Une boule de peinture part du canon vers ce que vise le centre de l'écran
 function fire():void {
     if( !equipped || cooldown > 0 || !arePlayerControlsEnabled() ) return;
     if( document.pointerLockElement !== scene.getEngine().getRenderingCanvas() ) return;
     cooldown = FIRE_DELAY;
     fired    = true;
-    // Point visé
-    // (la caméra est rattachée au joueur : origine = sa position dans le monde)
     const aim = playerCamera.getForwardRay(AIM_RANGE, playerCamera.getWorldMatrix(), playerCamera.globalPosition);
     const hit = scene.pickWithRay(aim, isTarget);
     const sky = !(hit?.hit && hit.pickedPoint);
     const target = sky ? aim.origin.add(aim.direction.scale(AIM_RANGE)) : hit!.pickedPoint!;
-    // Le tir : mode choisi et sa couleur (la palette avance à chaque tir en mode Couleur)
     const mode = modes?.[modeIndex] ?? null;
     const shot:Shot = mode
         ? { mode:mode.NAME, color:getModeColor(modeIndex).clone() }
@@ -172,7 +131,6 @@ function fire():void {
         paletteIndex++;
         showModes();
     }
-    // Projectile, de la couleur du tir
     const start = muzzle.getAbsolutePosition().clone();
     const mesh = MeshBuilder.CreateSphere("weapon.projectile", { diameter:PROJECTILE_SIZE, segments:6 }, scene);
     mesh.position.copyFrom(start);
@@ -181,21 +139,17 @@ function fire():void {
     material.emissiveColor = shot.color.scale(PAINT_GLOW);
     mesh.material   = material;
     mesh.isPickable = false;
-    // Vers la cible ; la boule retombe en vol : elle part un peu plus haut pour arriver là où vise le viseur
     const toTarget = target.subtract(start);
     const velocity = toTarget.normalizeToNew().scale(SPEED);
     if( !sky && !homing ) velocity.y += GRAVITY * toTarget.length() / SPEED / 2;
     projectiles.push({ mesh, velocity, age:0, shot, sky:sky && !homing, homing });
-    // Trop de projectiles en vol : le plus ancien disparaît
     if( projectiles.length > MAX_PROJECTILES ) removeProjectile(0);
 }
-// Retire un projectile
 function removeProjectile(index:number):void {
     const [projectile] = projectiles.splice(index, 1);
     projectile.mesh.material?.dispose();
     projectile.mesh.dispose();
 }
-// Tête chercheuse : la cible la mieux alignée dans le cône de recherche ; la direction tourne vers elle
 const toCandidate = Vector3.Zero();
 function steer(projectile:Projectile, dt:number):void {
     const position = projectile.mesh.position;
@@ -215,27 +169,23 @@ function steer(projectile:Projectile, dt:number):void {
         }
     }
     if( !best ) return;
-    // Rotation de la direction vers la cible, bornée par le virage maximal
     const wanted = best.subtract(position).normalize();
     const t = Math.min(HOMING_TURN * dt / Math.max(bestAngle, 1e-3), 1);
     Vector3.LerpToRef(heading, wanted, t, heading);
     heading.normalize().scaleToRef(SPEED, projectile.velocity);
 }
-// Vol des projectiles : gravité, impact sur le décor (rayon entre deux positions)
 const flightRay = new Ray(Vector3.Zero(), Vector3.Forward(), 1);
 function updateProjectiles(dt:number):void {
     cooldown = Math.max(cooldown - dt, 0);
     for( let i = projectiles.length - 1; i >= 0; i-- ) {
         const projectile = projectiles[i];
         projectile.age += dt;
-        // Tir dans le vide : tout droit, puis il « touche » le ciel
         if( projectile.sky && projectile.age > SKY_SHOT_TIME ) {
             const direction = projectile.velocity.normalizeToNew();
             weaponSkyHits.forEach(callback => callback(direction, projectile.shot));
             removeProjectile(i);
             continue;
         }
-        // Tête chercheuse : vire vers la cible la plus proche de sa direction ; sinon la boule retombe
         if( projectile.homing ) steer(projectile, dt);
         else if( !projectile.sky ) projectile.velocity.y -= GRAVITY * dt;
         const step = projectile.velocity.scale(dt);
@@ -253,14 +203,11 @@ function updateProjectiles(dt:number):void {
     }
 }
 
-/* HOOKS */
 hooksMouseClick.set('weapon.fire', fire);
 hooksRenderLoop.set('weapon.projectiles', updateProjectiles);
 hooksKeyboard.set('weapon.modes', readModeKeys);
 hooksMouseWheel.set('weapon.modes', scrollMode);
 
-/* CONTRÔLES */
-// Le joueur ramasse le pistolet : il le tient dans la main droite
 export function equipWeapon():void {
     equipped = true;
     weaponRoot.parent = playerRoot;
@@ -270,7 +217,6 @@ export function equipWeapon():void {
     setCrosshair(true);
     showModes();
 }
-// Modes de tir proposés par un tableau (à son entrée, ou au début d'un combat) ; null : tir simple
 export function setWeaponModes(list:WeaponMode[] | null):void {
     modes = list && list.length > 0 ? list : null;
     modeIndex = 0;
@@ -279,11 +225,9 @@ export function setWeaponModes(list:WeaponMode[] | null):void {
 export function isWeaponEquipped():boolean {
     return equipped;
 }
-// A-t-il déjà tiré au moins une fois ? (tutoriel)
 export function hasFiredWeapon():boolean {
     return fired;
 }
-// Nouvelle couleur de peinture (la dernière obtenue)
 export function setWeaponPaint(color:Color3):void {
     paint.copyFrom(color);
     paintMaterial.diffuseColor.copyFrom(color);

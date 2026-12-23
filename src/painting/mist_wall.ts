@@ -5,36 +5,21 @@ import { hooksRenderLoop } from "./controls/refresh.ts";
 import { getNicheWallX } from "./corridor/corridor.ts";
 import { particlesTexture } from "./particles.ts";
 
-/*
-    Mur de brume : à pied, le joueur ne peut pas s'éloigner du wagon ni rejoindre le tableau suivant sans lui.
-    Une barrière invisible en travers du couloir et une nappe de brume dense, qui reculent ensemble
-    quand le wagon part vers un nouvel arrêt.
- */
-
-/* VARIABLES */
-// Configurations
 const {
     MOVE_SPEED, HEIGHT, CAPACITY, EMIT_RATE, DEPTH, COLOR, SIZE_MIN, SIZE_MAX, LIFE_MIN, LIFE_MAX, DRIFT,
     PREWARM_CYCLES, PREWARM_STEP
 } = MIST_WALL;
-// Largeur : tout le couloir, niches comprises
 const HALF_WIDTH = getNicheWallX(1);
-// Position visée (la brume y glisse doucement)
 let targetZ = 0;
 
-/* ROOT */
 export const mistWallRoot = new TransformNode("mistWall.root", scene);
 
-/* BARRIÈRE */
-// Invisible et solide : le joueur à pied est arrêté, la caméra n'en tient pas compte
 const barrier = MeshBuilder.CreateBox("mistWall.barrier", { width:HALF_WIDTH * 2, height:HEIGHT, depth:DEPTH / 2 }, scene);
 barrier.position.y      = HEIGHT / 2;
 barrier.isVisible       = false;
 barrier.parent          = mistWallRoot;
 barrier.checkCollisions = true;
 
-/* BRUME */
-// Nappe dense de grandes particules, sur toute la largeur du couloir
 const emitter = Vector3.Zero();
 const mist = new ParticleSystem("mistWall.mist", CAPACITY, scene);
 mist.particleTexture = particlesTexture;
@@ -61,8 +46,6 @@ mist.preWarmCycles     = PREWARM_CYCLES;
 mist.preWarmStepOffset = PREWARM_STEP;
 mist.start();
 
-/* MISE À JOUR */
-// La brume glisse vers sa nouvelle position
 hooksRenderLoop.set('mistWall.move', (dt:number) => {
     const z = mistWallRoot.position.z;
     if( z === targetZ ) return;
@@ -71,8 +54,6 @@ hooksRenderLoop.set('mistWall.move', (dt:number) => {
     emitter.z = mistWallRoot.position.z;
 });
 
-/* CONTRÔLES */
-// Nouvelle position du mur (instant = sans glisser, au lancement)
 export function setMistWallZ(z:number, instant:boolean = false):void {
     targetZ = z;
     if( instant ) {
@@ -80,7 +61,6 @@ export function setMistWallZ(z:number, instant:boolean = false):void {
         emitter.z = z;
     }
 }
-// Brume visible (dans le couloir) ou coupée (dans un tableau, le couloir est désactivé)
 export function startMistWall():void {
     mist.start();
 }
