@@ -74,7 +74,7 @@ Points : rail complexe et agréable (courbes, dénivelés, pas un couloir tout d
 - Meshes nommés `element.partie` (ex. `wagon.hitbox`, `corridor.column`).
 - Commentaires **en français**, sections `/* TITRE */`, une ligne de commentaire au-dessus de chaque bloc.
 - Décors répétés en **instances** (`createInstance`), comme les traverses dans `rails.ts`.
-- `src/courses/` et `src/wagon/` = code du cours : **ne pas modifier**, s'en servir comme référence et copier.
+- Le code du cours (`src/courses/`, `src/wagon/`) a été retiré du dépôt : le jeu ne s'en servait pas (il reste dans l'historique Git).
 
 ## Architecture
 
