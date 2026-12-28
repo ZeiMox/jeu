@@ -19,6 +19,8 @@ import { createSky } from "./sky.ts";
 import { travelerRoot } from "./friedrich_traveler.ts";
 import { activeZone, createRandom, createZone, createZoneMaterial } from "./zone.ts";
 
+
+// réglages de la zone 
 const FRIEDRICH = ZONES.FRIEDRICH;
 const {
     MOUNTAIN, PATH, SUMMIT, CONTEMPLATION, FOG_LEVELS, RIDGES_MIN_Y, WIND,
@@ -28,11 +30,13 @@ const {
     SKY, RIDGES, RIDGE_SEGMENTS, SEED
 } = FRIEDRICH;
 const { FLOAT_HEIGHT, PICKUP_DISTANCE, PICKUP_HEIGHT_DIFF, PRIORITY } = WEAPON;
+
 const random = createRandom(SEED);
 let contemplated = false;
 let contemplating = false;
 let contemplationTime = 0;
 
+// On fait une zone d'ambiance et le brouillard est modifié selon l'altitude
 export const friedrichZone = createZone(FRIEDRICH);
 const root = friedrichZone.root;
 const atmosphere = { ...FRIEDRICH.ATMOSPHERE, FOG_COLOR:FRIEDRICH.ATMOSPHERE.FOG_COLOR.clone() };
@@ -41,11 +45,15 @@ friedrichZone.atmosphere = atmosphere;
 function direction(angle:number):Vector3 {
     return new Vector3(Math.sin(angle), 0, Math.cos(angle));
 }
+
+// profil de la montagne
 const MOUNTAIN_HEIGHT = MOUNTAIN.TOP_Y - MOUNTAIN.BOTTOM_Y;
 function mountainRadius(y:number):number {
     const t = 1 - Math.sqrt(Scalar.Clamp((MOUNTAIN.TOP_Y - y) / MOUNTAIN_HEIGHT, 0, 1));
     return MOUNTAIN.RADIUS_BOTTOM + (MOUNTAIN.RADIUS_TOP - MOUNTAIN.RADIUS_BOTTOM) * t;
 }
+
+//chemin en spirale autour de la montagne
 const pathHeight = (u:number) => PATH.START_Y + (MOUNTAIN.TOP_Y - PATH.START_Y) * u;
 const pathAngle  = (u:number) => PATH.START_ANGLE + u * PATH.TURNS * Math.PI * 2;
 function pathPoint(u:number, offset:number, dy:number = 0):Vector3 {
@@ -69,6 +77,8 @@ function lengthAt(u:number):number {
     const i = Math.floor(f);
     return Scalar.Lerp(lengths[i], lengths[i + 1], f - i);
 }
+
+// on convertit une distance en u 
 function uAt(length:number):number {
     if( length <= 0 ) return length / START_SLOPE;
     if( length >= PATH_LENGTH ) return 1;
@@ -85,6 +95,8 @@ function pathForward(u:number):Vector3 {
     forward.y = 0;
     return forward.normalize();
 }
+
+//le chemin est irrégulier et y'a des trous à sauter
 const gaps = PATH.GAPS.map(({ U, LENGTH, STONES }) => ({ start:lengthAt(U), end:lengthAt(U) + LENGTH, stones:STONES }));
 const isNearGap = (length:number, margin:number) => gaps.some(({ start, end }) => length > start - margin && length < end + margin);
 const edgeNoise = (length:number) => (Math.sin(length * .9) * .6 + Math.sin(length * 2.3 + 1) * .4) * PATH.EDGE_NOISE;
@@ -102,11 +114,14 @@ function addSolid<T extends Mesh>(mesh:T, position:Vector3):T {
     return mesh;
 }
 
+
+// Montagne
 addSolid(createPaintedRock("friedrich.mountain", {
     ...rockOptions(MOUNTAIN.RADIUS_TOP, MOUNTAIN.RADIUS_BOTTOM, MOUNTAIN_HEIGHT),
     sides:MOUNTAIN.SIDES, rings:MOUNTAIN.RINGS, jitter:MOUNTAIN.JITTER, strata:MOUNTAIN.STRATA,
 }), new Vector3(0, MOUNTAIN.TOP_Y, 0));
 
+//corniche
 const ledgeMaterial = createZoneMaterial("friedrich.ledgeMaterial", Color3.White());
 ledgeMaterial.backFaceCulling = false;
 function createLedgeCap(name:string, corners:Vector3[], outward:Vector3):void {
@@ -161,6 +176,7 @@ function createLedge(name:string, from:number, to:number):Mesh {
     return ledge;
 }
 let ledgeStart = -PATH.BEFORE_START;
+//pierres pour traverser les trous
 gaps.forEach(({ start, end }, i) => {
     createLedge(`friedrich.ledge.${i}`, ledgeStart, start);
     ledgeStart = end;
@@ -179,6 +195,7 @@ gaps.forEach(({ start, end, stones }, g) => {
     }
 });
 
+//rocher et sapin sur le chemin
 const { RADIUS_TOP, RADIUS_BOTTOM, HEIGHT, RISE, OFFSET } = PATH.BOULDER;
 const boulderModel = addSolid(createPaintedRock("friedrich.boulder", rockOptions(RADIUS_TOP, RADIUS_BOTTOM, HEIGHT)), Vector3.Zero());
 boulderModel.isVisible       = false;
@@ -249,14 +266,14 @@ for( let placed = 0; placed < DECOR_ROCKS.COUNT; placed++ ) {
         }
     }
 }
-
+//rocher au sommet de la montagne
 const VIEW_YAW = SUMMIT.VIEW_ANGLE;
 const outcropTop = direction(SUMMIT.VIEW_ANGLE).scaleInPlace(SUMMIT.OUTCROP_DISTANCE).addInPlaceFromFloats(0, MOUNTAIN.TOP_Y + SUMMIT.OUTCROP_HEIGHT, 0);
 addSolid(createPaintedRock("friedrich.outcrop", rockOptions(SUMMIT.OUTCROP_RADIUS, SUMMIT.OUTCROP_RADIUS * 1.4, SUMMIT.OUTCROP_HEIGHT + 4)), outcropTop);
 function summitPoint(angle:number, distance:number, dy:number = 0):Vector3 {
     return direction(SUMMIT.VIEW_ANGLE + angle).scaleInPlace(distance).addInPlaceFromFloats(0, MOUNTAIN.TOP_Y + dy, 0);
 }
-
+//La mer de nuages 
 const cloudsMaterial = createZoneMaterial("friedrich.cloudsMaterial", CLOUDS_COLOR, CLOUDS_GLOW);
 cloudsMaterial.backFaceCulling = false;
 [CLOUDS_Y, CLOUDS_FLOOR_Y].forEach((y, i) => {
@@ -306,6 +323,8 @@ const cloudLayers = CLOUD_LAYERS.map(({ Y, ALPHA, SPEED, TILES }, i) => {
     layer.parent     = root;
     return { texture, speed:SPEED, tiles:TILES };
 });
+
+//brume autours du joueur 
 const puffEmitter = Vector3.Zero();
 const puffs = new ParticleSystem("friedrich.puffs", PUFF_CAPACITY, scene);
 puffs.particleTexture = particlesTexture;
@@ -332,6 +351,7 @@ function placePuffEmitter():void {
     puffEmitter.set(player.x, Math.min(player.y - PUFF_BELOW, root.position.y + CLOUDS_Y), player.z);
 }
 
+//création du ciel et des montagnes au loin
 createSky("friedrich.sky", root, {
     diameter:SKY.DIAMETER, top:SKY.TOP, middle:SKY.MIDDLE, horizon:SKY.HORIZON,
     streaks:SKY.STREAKS, streakColor:SKY.STREAK_COLOR, textureSize:SKY.TEXTURE, random,
@@ -362,7 +382,7 @@ const ridges = RIDGES.map(({ DISTANCE, HEIGHT_MIN, HEIGHT_MAX, COLOR, BUMP_ANGLE
     ridge.parent     = root;
     return ridge;
 });
-
+//on change le brouillard en fonction de l'altitude
 function updateFog(y:number):void {
     let i = 0;
     while( i < FOG_LEVELS.length - 2 && y > FOG_LEVELS[i + 1].Y ) i++;
@@ -372,7 +392,7 @@ function updateFog(y:number):void {
     atmosphere.FOG_DENSITY = Scalar.Lerp(low.DENSITY, high.DENSITY, t);
     Color3.LerpToRef(low.COLOR, high.COLOR, t, atmosphere.FOG_COLOR);
 }
-
+//les phases du vent 
 type WindPhase = 'calm' | 'warning' | 'gust';
 let windPhase:WindPhase = 'calm';
 let windTimer  = WIND.CALM_MIN;
@@ -479,12 +499,13 @@ hudMessages.set('friedrich.wind', () => {
     return windPhase === 'calm' ? null : WIND.HINT;
 });
 
+//voyageur caché au debut
 travelerRoot.parent = root;
 travelerRoot.position.copyFrom(outcropTop);
 travelerRoot.rotation.y = VIEW_YAW;
 travelerRoot.setEnabled(false);
 
-const { MARKER } = SUMMIT;
+const { MARKER } = SUMMIT; // le repère au sol pour dire ou aller
 const markerTexture = new DynamicTexture("friedrich.marker.texture", MARKER.TEXTURE, scene, true);
 const markerContext = markerTexture.getContext() as CanvasRenderingContext2D;
 const markerCenter = MARKER.TEXTURE / 2;
@@ -515,6 +536,7 @@ hooksRenderLoop.set('friedrich.marker', (dt:number) => {
     markerMaterial.alpha = Scalar.Lerp(MARKER.ALPHA_MIN, MARKER.ALPHA_MAX, (Math.sin(markerTime * MARKER.PULSE) + 1) / 2);
 });
 
+//eclat de couleur du pistolet
 const shardOffset = Vector3.TransformCoordinates(SUMMIT.SHARD_OFFSET, Matrix.RotationY(VIEW_YAW));
 createColorShard(friedrichZone, outcropTop.add(shardOffset), () => contemplated);
 
@@ -534,6 +556,7 @@ interactions.set('weapon.pickup', {
     action     : equipWeapon,
 });
 
+//départ du joueur avec le tableau
 const startForward = pathForward(0);
 friedrichZone.spawn    = root.position.add(pathPoint(0, PATH_MIDDLE));
 friedrichZone.spawnYaw = Math.atan2(startForward.x, startForward.z);
@@ -545,6 +568,7 @@ hooksRenderLoop.set('friedrich.portal', () => {
     if( activeZone === friedrichZone ) portal.setEnabled(contemplated && isWeaponEquipped());
 });
 
+//ramène le joueur au dernier endroit si il tombe 
 const checkpoint = Vector3.Zero();
 let lastCheckY = 0;
 let stuckTime  = 0;
@@ -562,6 +586,7 @@ hooksRenderLoop.set('friedrich.checkpoint', (dt:number) => {
     else if( isPlayerGrounded() && drop < 1 ) checkpoint.copyFrom(player);
 });
 
+//animation ou le joueur est remplacé par le personnage du tableau
 const { FADE, HOLD, CAM_DISTANCE, CAM_PITCH, DRIFT_PITCH, TITLE } = CONTEMPLATION;
 const shoulder = cameraPivot.position.x;
 let swapped = false;
@@ -628,7 +653,7 @@ hooksRenderLoop.set('friedrich.contemplation', (dt:number) => {
 hudMessages.set('friedrich.contemplation', () =>
     contemplating && contemplationTime > FADE * 2 && contemplationTime < FADE + HOLD ? TITLE : null
 );
-
+//entrée et sortie du tableau
 let timeInZone = 0;
 friedrichZone.onEnter.push(() => {
     timeInZone = 0;
@@ -658,6 +683,7 @@ hooksRenderLoop.set('friedrich.altitude', () => {
     placePuffEmitter();
 });
 
+//message d'aide pour le joueur
 const firstJump = gaps.find(({ stones }) => stones === 0)!;
 let jumped = false;
 const playerProgress = () => lengthAt((getPlayerPosition().y - root.position.y - PATH.START_Y) / (MOUNTAIN.TOP_Y - PATH.START_Y));

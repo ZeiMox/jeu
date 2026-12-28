@@ -12,10 +12,12 @@ import { getPlayerPosition, placePlayer, pushPlayer } from "../player.ts";
 import { type Shot, setWeaponModes, weaponTargets } from "../weapon.ts";
 import { createRandom } from "./zone.ts";
 
+//etat du boss
 type State = "far" | "arriving" | "fighting" | "defeated" | "dying" | "gone";
 type Fireball = { mesh:Mesh, trail:ParticleSystem, trailEmitter:Vector3, velocity:Vector3, age:number };
 type Strike = { disc:Mesh, ring:Mesh, bolt:Mesh, center:Vector3, timer:number, struck:boolean };
 
+//réglages du boss
 const { SATAN, BOSS, LIGHTNING, SEED } = ZONES.MARTIN;
 const {
     NAME, HEALTH, SCALE, ARRIVAL_TIME, ARC, ARC_SPEED, DISTANCE, DISTANCE_SWING, HEIGHT, HEIGHT_SWING, BOB_SPEED, FACE_SPEED,
@@ -29,7 +31,8 @@ const {
     DEATH_TIME, DEATH_SINK, BURST, BURST_COLOR
 } = BOSS;
 const random = createRandom(SEED + 2);
-let state:State = "far";
+//etat du combat
+let state:State = "far"; 
 let stateTime   = 0;
 let time        = 0;
 let flyTime     = 0;
@@ -60,6 +63,7 @@ const arrivalStart = Vector3.Zero();
 
 export const bossRoot = new TransformNode("martin.boss", scene);
 
+//texture lumineux pour le boss et ses attaqques
 const glowTexture = new DynamicTexture("martin.satan.glowTexture", SATAN.HALO_TEXTURE, scene, true);
 {
     const size = SATAN.HALO_TEXTURE;
@@ -108,6 +112,7 @@ function decor<T extends AbstractMesh>(mesh:T, parent:TransformNode, material:St
     return mesh;
 }
 
+//création de satan
 function createSatanFigure():Mesh {
     const parts:Mesh[] = [];
     const add = (mesh:Mesh, x:number, y:number, z:number, rotationZ = 0, rotationX = 0) => {
@@ -202,7 +207,7 @@ for( let i = 0; i < RAYS; i++ ) {
     ray.position.set(Math.sin(angle) * distance, Math.cos(angle) * distance, .01 * SATAN.HEIGHT);
     ray.rotation.z = -angle;
 }
-
+//on prépare les boules de feu et explosion 
 const fireballs:Fireball[] = Array.from({ length:FIREBALL_MAX }, (_, i) => {
     const mesh = MeshBuilder.CreateSphere(`martin.boss.fireball.${i}`, { diameter:FIREBALL_RADIUS * 2, segments:8 }, scene);
     mesh.parent   = bossRoot;
@@ -266,6 +271,7 @@ const strikes:Strike[] = Array.from({ length:STRIKE_COUNT_ENRAGED }, (_, i) => {
     return { disc, ring, bolt, center:Vector3.Zero(), timer:-1, struck:false };
 });
 
+//fonction utile pendant le combat
 function playerLocal():Vector3 {
     return getPlayerPosition().subtract(bossRoot.getAbsolutePosition());
 }
@@ -299,6 +305,7 @@ function setState(next:State):void {
     stateTime = 0;
 }
 
+//attaques du boss
 function throwFireball():void {
     const fireball = fireballs.find(entry => !entry.mesh.isEnabled());
     if( !fireball ) return;
@@ -351,7 +358,7 @@ function attack():void {
         volleyTimer = 0;
     }
 }
-
+//blesse et repousse le joueur
 function hurtPlayer(from:Vector3):void {
     if( invulnerable > 0 || state !== "fighting" ) return;
     lives--;
@@ -412,6 +419,7 @@ function updateStrikes(dt:number):void {
     }
     warningMaterial.alpha = WARNING_ALPHA * (.7 + .3 * Math.sin(time * 18));
 }
+//bouclier durant les changements de phase
 function raiseShield():void {
     shieldHits = SHIELD_HITS;
     shieldGrow = 0;
@@ -458,6 +466,8 @@ function updateShield(dt:number):void {
         showBar();
     }
 }
+
+//arreter les attaques 
 function clearAttacks():void {
     for( const fireball of fireballs ) removeFireball(fireball, false);
     for( const strike of strikes ) {
@@ -466,6 +476,8 @@ function clearAttacks():void {
     }
     volleyLeft = 0;
 }
+
+//oriente le boss vers le joueur et règle son apparence pendant le combat
 function facePlayer(dt:number):void {
     const player = playerLocal();
     const wanted = Math.atan2(satanRoot.position.x - player.x, satanRoot.position.z - player.z);
@@ -487,6 +499,7 @@ function setAura(amount:number):void {
     for( const eye of eyes ) eye.setEnabled(amount > 0);
 }
 
+//position du boss pendant le combat
 const fightPosition = Vector3.Zero();
 hooksRenderLoop.set('martin.boss', (dt:number) => {
     if( !bossRoot.isEnabled() || state === "gone" ) return;
@@ -602,14 +615,14 @@ function sweepFireballs(around:Vector3 | null):void {
         removeFireball(fireball, true);
     }
 }
-
+//cibles pour les boules 
 weaponTargets.set('martin.boss', () => {
     if( state !== "fighting" ) return [];
     const targets = fireballs.filter(entry => entry.mesh.isEnabled()).map(entry => entry.mesh.getAbsolutePosition().clone());
     targets.push(hitbox.getAbsolutePosition().clone());
     return targets;
 });
-
+//message pendant le combat
 hudMessages.set('martin.boss', () => {
     if( !bossRoot.isEnabled() ) return null;
     if( state === "arriving" ) return "Satan se retourne vers toi…";
@@ -673,6 +686,8 @@ export function stopBoss():void {
     if( bossModes ) setWeaponModes(null);
     bossModes = null;
 }
+
+//le boss réagit au tir du joueur quand il le touche
 export function hitBoss(mesh:AbstractMesh, point:Vector3, shot:Shot):void {
     if( state !== "fighting" ) return;
     const local = point.subtract(bossRoot.getAbsolutePosition());

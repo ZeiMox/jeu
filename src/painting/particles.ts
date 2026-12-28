@@ -6,6 +6,7 @@ import { getPlayerPosition } from "./player.ts";
 
 const { TEXTURE_SIZE, GROUND_MIST } = PARTICLES;
 
+//texture partagé
 export const particlesTexture = new DynamicTexture("particles.texture", TEXTURE_SIZE, scene);
 const ctx      = particlesTexture.getContext();
 const half     = TEXTURE_SIZE / 2;
@@ -15,14 +16,16 @@ gradient.addColorStop(1, "rgba(255,255,255,0)");
 ctx.fillStyle = gradient;
 ctx.fillRect(0, 0, TEXTURE_SIZE, TEXTURE_SIZE);
 particlesTexture.update();
-
+//brume au sol
 const mistEmitter = Vector3.Zero();
 export const groundMist = new ParticleSystem("particles.groundMist", GROUND_MIST.CAPACITY, scene);
 groundMist.particleTexture = particlesTexture;
 groundMist.emitter         = mistEmitter;
 groundMist.minEmitBox      = GROUND_MIST.BOX_MIN;
 groundMist.maxEmitBox      = GROUND_MIST.BOX_MAX;
+//le brume apparait et disparait en fondu 
 const transparent = new Color4(GROUND_MIST.COLOR.r, GROUND_MIST.COLOR.g, GROUND_MIST.COLOR.b, 0);
+//taille et durée de vie et mouvement de la brume
 groundMist.addColorGradient(0, transparent);
 groundMist.addColorGradient(.3, GROUND_MIST.COLOR);
 groundMist.addColorGradient(.7, GROUND_MIST.COLOR);
@@ -41,11 +44,11 @@ groundMist.blendMode    = ParticleSystem.BLENDMODE_STANDARD;
 groundMist.preWarmCycles     = GROUND_MIST.PREWARM_CYCLES;
 groundMist.preWarmStepOffset = GROUND_MIST.PREWARM_STEP;
 groundMist.start();
-
+//la brume suit le joueur
 hooksRenderLoop.set('particles.groundMistFollow', () => {
     mistEmitter.set(0, 0, getPlayerPosition().z);
 });
-
+//démarre ou arreter la brume
 let groundMistOn = groundMist.isStarted();
 export function startGroundMist():void {
     if( groundMistOn ) return;

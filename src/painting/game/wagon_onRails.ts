@@ -4,6 +4,7 @@ import { getTrackPose, stops } from "../rails.ts";
 import { wagonRoot, wagonWheels } from "../wagon.ts";
 import { setMistWallZ } from "../mist_wall.ts";
 
+// configuration du wagon
 const { MAX_SPEED, ACCELERATION, DECELERATION, ARRIVAL_EPSILON, DEPART_DELAY, MAX_DT, WHEEL_RADIUS } = WAGON;
 let distance        = stops[0].distance;
 let speed           = 0;
@@ -13,6 +14,7 @@ let unlockedStop    = 0;
 let departRequested = false;
 let departTimer     = 0;
 
+// on définit les différents cas de figure
 export function isWagonStopped():boolean {
     return targetStop === currentStop;
 }
@@ -38,7 +40,7 @@ export function unlockStop(index:number):void {
 
 hooksRenderLoop.set('wagon.move', (rawDt:number) => {
     const dt = Math.min(rawDt, MAX_DT);
-
+// on fait le chemin automatique du wagon 
     if( isWagonStopped() ) {
         if( departRequested && currentStop < unlockedStop ) {
             departTimer += dt;

@@ -11,6 +11,7 @@ import { unlockStop } from "./wagon_onRails.ts";
 
 type Tint = { material:StandardMaterial; from:Color3; to:Color3; time:number };
 
+// on prépare les métériaux pour les couleurs 
 const { LIST, LERP_TIME } = COLORS;
 const MATERIALS = new Map<string, StandardMaterial>([
     ["wagon.wood",    woodMaterial],
@@ -29,6 +30,7 @@ const activeTints:Tint[]  = [];
 export function hasColor(name:string):boolean {
     return collectedColors.includes(name);
 }
+// on gère la collecte des couleurs
 export function collectColor(name:string):void {
     const color = LIST.find(entry => entry.NAME === name);
     if( !color || hasColor(name) ) return;
@@ -48,6 +50,7 @@ function startTints():void {
     activeTints.push(...pendingTints.splice(0));
 }
 limboZone.onEnter.push(startTints);
+// on fait le lerp des couleurs 
 hooksRenderLoop.set('colors.tint', (dt:number) => {
     for( let i = activeTints.length - 1; i >= 0; i-- ) {
         const tint = activeTints[i];

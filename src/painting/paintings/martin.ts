@@ -14,7 +14,7 @@ import { createColorShard } from "./color_shard.ts";
 import { addDemon, demonsRoot, isDemonAttacking, isDemonDown, resetDemons } from "./martin_demons.ts";
 import { bossRoot, getBossFlash, isBossActive, isBossDefeated, placeBoss, resetBoss, startBoss, stopBoss } from "./martin_boss.ts";
 import { activeZone, createRandom, createZone, createZoneMaterial } from "./zone.ts";
-
+//réglages de la zone
 const {
     CAM_DISTANCE, PALACE, PLAZA, STAIR, LAVA_RISE, INTRO_TIME, BURNED_TIME, SHARD_POSITION,
     LAVA_SIZE, LAVA_PULSE, LAVA_PULSE_SPEED, LAVA_TEXTURE, LAVA_CELLS, LAVA_TILES, LAVA_VEIN_WIDTH,
@@ -30,7 +30,7 @@ const { STOREY_HEIGHT, FRONT_Z, TERRACE_DEPTH, WIDTHS, BACK_Z, BASE_Y } = PALACE
 const random = createRandom(SEED);
 const STOREYS = WIDTHS.length;
 const ROOF_Y  = STOREYS * STOREY_HEIGHT;
-let time = 0;
+let time = 0; //etat du niveau
 let elapsed    = 0;
 let burnedTime = BURNED_TIME;
 let lavaY      = LAVA_RISE.START_Y;
@@ -38,9 +38,11 @@ let checkpoint = 0;
 let nextLightning = 0;
 let lightningAge  = -1;
 
+//création de la zone
 export const martinZone = createZone(ZONES.MARTIN);
 const root = martinZone.root;
 
+//les différents étages du palais
 function terraceY(terrace:number):number {
     return terrace * STOREY_HEIGHT;
 }
@@ -55,6 +57,8 @@ function terraceBounds(terrace:number):{ zMin:number, zMax:number, halfWidth:num
         halfWidth: WIDTHS[terrace - 1] / 2,
     };
 }
+
+//position des écaliers à escalader
 const STEPS = Math.round(STOREY_HEIGHT / STAIR.STEP) - 1;
 const stairs = WIDTHS.map((width, storey) => {
     const direction = storey % 2 === 0 ? 1 : -1;
@@ -67,6 +71,7 @@ const stairs = WIDTHS.map((width, storey) => {
     }
     return { storey, direction, columns };
 });
+//point de réaparition par étage  
 const checkpoints = [
     { position:ZONES.MARTIN.SPAWN.clone(), yaw:ZONES.MARTIN.SPAWN_YAW },
     ...stairs.map(({ storey, direction, columns }) => {
@@ -78,6 +83,7 @@ const checkpoints = [
     }),
 ];
 
+//matériaux
 const rockMaterial   = createZoneMaterial("martin.rockMaterial", ROCK_COLOR);
 const palaceMaterial = createZoneMaterial("martin.palaceMaterial", PALACE.COLOR, PALACE.GLOW);
 const capMaterial    = createZoneMaterial("martin.capMaterial", STAIR.CAP_COLOR, STAIR.CAP_GLOW);
@@ -89,6 +95,8 @@ const lavaMaterial   = createZoneMaterial("martin.lavaMaterial", Color3.White(),
 const flameMaterial  = createZoneMaterial("martin.flameMaterial", Color3.Black(), TORCH_GLOW);
 flameMaterial.disableLighting = true;
 
+
+//texture de la lave, lumière et surface
 const lavaPixels = (() => {
     const size = LAVA_TEXTURE;
     const points = Array.from({ length:LAVA_CELLS }, () => [random(), random()]);
@@ -201,7 +209,7 @@ WIDTHS.forEach((width, storey) => {
         bay.parent     = root;
     }
 });
-
+//column qui sert d'escalier pour escalder
 const columnModel = MeshBuilder.CreateCylinder("martin.column", { diameter:STAIR.RADIUS * 2, height:1, tessellation:12 }, scene);
 columnModel.material  = palaceMaterial;
 columnModel.isVisible = false;
@@ -226,7 +234,7 @@ for( const { storey, columns } of stairs ) {
         cap.parent          = root;
     });
 }
-
+//Torches pour faire de la lumière
 const torches = TORCH_POSITIONS.map((position, i) => {
     const post = MeshBuilder.CreateCylinder(`martin.torch.${i}.post`, { diameter:TORCH_POST_SIZE, height:TORCH_HEIGHT, tessellation:6 }, scene);
     post.position.copyFrom(position).addInPlaceFromFloats(0, TORCH_HEIGHT / 2, 0);
@@ -246,7 +254,7 @@ const torches = TORCH_POSITIONS.map((position, i) => {
     light.parent    = root;
     return { flame, light, phase:random() * Math.PI * 2 };
 });
-
+//rochers autour du palais dans la lave
 const rockModel = MeshBuilder.CreateSphere("martin.rock", { diameter:1, segments:5 }, scene);
 rockModel.material  = rockMaterial;
 rockModel.isVisible = false;
@@ -263,6 +271,7 @@ for( let i = 0; i < ROCK_COUNT; i++ ) {
     rock.parent     = root;
 }
 
+//particules de braisse et fumée
 const emberEmitter = Vector3.Zero();
 const embers = new ParticleSystem("martin.embers", EMBER_CAPACITY, scene);
 embers.particleTexture = particlesTexture;
@@ -305,6 +314,7 @@ smoke.blendMode       = ParticleSystem.BLENDMODE_STANDARD;
 
 bossRoot.parent = root;
 
+//éclair dans le ciel 
 const boltMaterial = createZoneMaterial("martin.boltMaterial", Color3.Black(), LIGHTNING.COLOR);
 boltMaterial.disableLighting = true;
 boltMaterial.fogEnabled      = false;
@@ -356,7 +366,7 @@ function updateLightning(dt:number, active:boolean):number {
     activeBolt.isVisible = flash > .5;
     return flash;
 }
-
+//on place les demons   et le boss
 demonsRoot.parent = root;
 for( let terrace = 1; terrace < STOREYS; terrace++ ) {
     const from = checkpoints[terrace].position;
@@ -373,6 +383,7 @@ for( let i = 0; i < DEMON.ROOF_COUNT; i++ ) {
 }
 placeBoss(roofCenter, checkpoints[STOREYS].position, checkpoints[STOREYS].yaw);
 
+//éclat de couleur et le portail après avoir vaincu le boss
 createColorShard(martinZone, SHARD_POSITION, isBossDefeated);
 const portal = martinZone.exit!;
 portal.setEnabled(false);
@@ -384,6 +395,8 @@ function isTrialDone():boolean {
 function playerLocal():Vector3 {
     return getPlayerPosition().subtract(root.position);
 }
+
+//enregistre le dernier étage pour réapparaitre 
 function updateCheckpoint(player:Vector3):void {
     if( !isPlayerGrounded() ) return;
     for( let terrace = STOREYS; terrace > checkpoint; terrace-- ) {
@@ -396,12 +409,16 @@ function updateCheckpoint(player:Vector3):void {
         }
     }
 }
+
+//quand le joueur touche la lave il revient au checkpoint
 function burnPlayer():void {
     const { position, yaw } = checkpoints[checkpoint];
     placePlayer(root.position.add(position), yaw);
     lavaY = Math.min(lavaY, terraceY(checkpoint) - LAVA_RISE.RESPAWN_GAP);
     burnedTime = 0;
 }
+
+//on fait monter la lave
 function updateLava(dt:number, player:Vector3):void {
     elapsed    += dt;
     burnedTime += dt;
@@ -416,7 +433,7 @@ function updateLava(dt:number, player:Vector3):void {
     emberEmitter.set(root.position.x + player.x, root.position.y + lavaY, root.position.z + player.z);
     smokeEmitter.set(root.position.x, root.position.y + lavaY, root.position.z + FRONT_Z);
 }
-
+//animation du niveau et lance le boss à la fin
 hooksRenderLoop.set('martin.animate', (dt:number) => {
     if( activeZone !== martinZone ) return;
     time += dt;
@@ -443,6 +460,7 @@ hooksRenderLoop.set('martin.animate', (dt:number) => {
     scene.clearColor.set(scene.fogColor.r, scene.fogColor.g, scene.fogColor.b, 1);
 });
 
+//entrée et sortie de la zone
 martinZone.onEnter.push(() => {
     elapsed    = 0;
     burnedTime = BURNED_TIME;
@@ -469,7 +487,7 @@ martinZone.onExit.push(() => {
     smoke.stop();
     smoke.reset();
 });
-
+//message pendant le niveau
 hudMessages.set('martin.story', () => {
     if( activeZone !== martinZone ) return null;
     if( elapsed < INTRO_TIME ) return "Pandémonium · John Martin, 1841";

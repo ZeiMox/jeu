@@ -5,6 +5,8 @@ import { hooksRenderLoop } from "../controls/refresh.ts";
 import { createPaintedRock } from "./painted_rock.ts";
 import { createRandom, createZoneMaterial } from "./zone.ts";
 
+
+// on règle le voyageur pour qu'il soit identiques 
 const {
     COAT, TROUSERS, SKIN, HAIR, CANE, LEG_LENGTH, LEG_RADIUS, TORSO_HEIGHT, TORSO_TOP, TORSO_BOTTOM,
     SKIRT_HEIGHT, SKIRT_BOTTOM, HEAD_SIZE, HAIR_TUFTS, STEP_ROCK, CANE_LENGTH, WIND_SPEED, COAT_SWAY, HAIR_SWAY, LOOK_SWAY
@@ -14,14 +16,17 @@ let time = 0;
 const WAIST_Y = LEG_LENGTH;
 const SHOULDER_Y = WAIST_Y + TORSO_HEIGHT;
 
+//Pour déplacer tout le personnage d'un coup
 export const travelerRoot = new TransformNode("traveler.root", scene);
 
+//matériaux
 const coatMaterial     = createZoneMaterial("traveler.coatMaterial", COAT);
 const trousersMaterial = createZoneMaterial("traveler.trousersMaterial", TROUSERS);
 const skinMaterial     = createZoneMaterial("traveler.skinMaterial", SKIN);
 const hairMaterial     = createZoneMaterial("traveler.hairMaterial", HAIR);
 const caneMaterial     = createZoneMaterial("traveler.caneMaterial", CANE);
 
+// on attache un mesh au personnage
 function part(mesh:Mesh, parent:TransformNode, position:Vector3, material = coatMaterial):Mesh {
     mesh.parent     = parent;
     mesh.position   = position;
@@ -29,6 +34,8 @@ function part(mesh:Mesh, parent:TransformNode, position:Vector3, material = coat
     mesh.isPickable = false;
     return mesh;
 }
+
+//on créer un cylindre vertical 
 function limb(name:string, parent:TransformNode, from:Vector3, to:Vector3, radius:number, material = coatMaterial):Mesh {
     const axis = to.subtract(from);
     const mesh = MeshBuilder.CreateCylinder(`traveler.${name}`, { height:axis.length(), diameter:radius * 2, tessellation:8 }, scene);
@@ -40,7 +47,7 @@ function limb(name:string, parent:TransformNode, from:Vector3, to:Vector3, radiu
     if( rotationAxis.lengthSquared() > 1e-6 ) mesh.rotationQuaternion = Quaternion.RotationAxis(rotationAxis.normalize(), angle);
     return mesh;
 }
-
+// on fait les jambes sur personnage sur son rocher
 const { ROCK } = ZONES.FRIEDRICH;
 const stepRock = createPaintedRock("traveler.stepRock", {
     radiusTop:STEP_ROCK.x, radiusBottom:STEP_ROCK.z, height:STEP_ROCK.y, sides:7, rings:2, jitter:ROCK.JITTER,
@@ -58,6 +65,7 @@ for( const [x, y, z] of [[.12, .04, 0], [-.12, STEP_ROCK.y + .04, .25]] ) {
     part(boot, travelerRoot, new Vector3(x, y, z), trousersMaterial);
 }
 
+//on fait le manteau du personnage 
 const torso = MeshBuilder.CreateCylinder("traveler.torso", { height:TORSO_HEIGHT, diameterTop:TORSO_TOP, diameterBottom:TORSO_BOTTOM, tessellation:10 }, scene);
 part(torso, travelerRoot, new Vector3(0, WAIST_Y + TORSO_HEIGHT / 2, 0));
 torso.scaling.z = .75;
@@ -74,6 +82,7 @@ for( const side of [-1, 1] ) {
 const collar = MeshBuilder.CreateCylinder("traveler.collar", { height:.1, diameterTop:.16, diameterBottom:.24, tessellation:8 }, scene);
 part(collar, travelerRoot, new Vector3(0, SHOULDER_Y + .03, 0));
 
+//on fait le bras droit celui qui tient la cane et celui de gauche dans le dos
 const shoulderRight = new Vector3(.24, SHOULDER_Y - .06, 0);
 const handRight = new Vector3(.36, WAIST_Y + .02, .14);
 limb("arm.right", travelerRoot, shoulderRight, handRight, .06);
@@ -84,6 +93,7 @@ limb("arm.left", travelerRoot, shoulderLeft, elbowLeft, .06);
 limb("forearm.left", travelerRoot, elbowLeft, new Vector3(-.08, WAIST_Y + .12, -.16), .055);
 limb("cane", travelerRoot, handRight.add(new Vector3(0, .08, 0)), handRight.add(new Vector3(.12, -CANE_LENGTH + .08, .25)), .018, caneMaterial);
 
+// on fait la tête du personnage et les cheveux
 const neck = new TransformNode("traveler.neck", scene);
 neck.parent   = travelerRoot;
 neck.position = new Vector3(0, SHOULDER_Y + .06, 0);
@@ -102,6 +112,7 @@ const tufts = Array.from({ length:HAIR_TUFTS }, (_, i) => {
     return { pivot, phase:random() * Math.PI * 2 };
 });
 
+//collision sur le personnage
 const hitbox = MeshBuilder.CreateBox("traveler.hitbox", { width:.7, height:SHOULDER_Y + HEAD_SIZE, depth:.6 }, scene);
 hitbox.parent          = travelerRoot;
 hitbox.position.y      = (SHOULDER_Y + HEAD_SIZE) / 2;
@@ -109,6 +120,7 @@ hitbox.isVisible       = false;
 hitbox.isPickable      = false;
 hitbox.checkCollisions = true;
 
+// on fait le vent à des vitesse différente pour avoir des rafales
 hooksRenderLoop.set('traveler.wind', (dt:number) => {
     if( !travelerRoot.isEnabled() ) return;
     time += dt;

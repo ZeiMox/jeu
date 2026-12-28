@@ -9,9 +9,9 @@ import { setInteractionsEnabled } from "./interactions.ts";
 const { TRIGGER_DISTANCE, WALK_SPEED, TURN_SPEED, FADE_TIME, SCREEN_DELAY } = ENDING;
 const { Z } = DOOR;
 let ending  = false;
-let elapsed = 0;
+let elapsed = 0; 
 let screenShown = false;
-
+// on déclenche la fin du jeu
 function startEnding():void {
     ending = true;
     playerRoot.rotation.y = Math.atan2(Math.sin(playerRoot.rotation.y), Math.cos(playerRoot.rotation.y));
@@ -19,7 +19,7 @@ function startEnding():void {
     setInteractionsEnabled(false);
     setHudVisible(false);
 }
-
+// on fait avancer le joueur tout seul en faisait l'écran de fin apparaître
 hooksRenderLoop.set('ending.update', (dt:number) => {
     if( !ending ) {
         if( isDoorOpen() && getPlayerPosition().z > Z + TRIGGER_DISTANCE ) startEnding();

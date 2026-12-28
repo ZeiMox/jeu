@@ -7,6 +7,7 @@ const {
     ENABLED, RADIUS, STEP, REFERENCE_HEIGHT, DISTORT, FLOW_SCALE, GRAIN, GRAIN_SCALE, WEAVE, WEAVE_SCALE, STRENGTH
 } = PAINT_FILTER;
 
+//code du filtre
 Effect.ShadersStore["paintFilterFragmentShader"] = `
 precision highp float;
 varying vec2 vUV;
@@ -75,11 +76,14 @@ void main(void) {
     gl_FragColor = vec4(mix(original, painted, strength), 1.0);
 }`;
 
+//créer le filtre seulement si il est activé par la config
 export const paintFilter = ENABLED ? new PostProcess(
     "paintFilter", "paintFilter",
     ["texelSize", "stepSize", "distort", "flowScale", "grain", "grainScale", "weave", "weaveScale", "strength"],
     null, 1, null, Texture.BILINEAR_SAMPLINGMODE, scene.getEngine(), false, `#define RADIUS ${RADIUS}`
 ) : null;
+
+//on envoie les réglages au filtre
 const texelSize = new Vector2();
 if( paintFilter ) paintFilter.onApply = (effect) => {
     const scale = paintFilter.height / REFERENCE_HEIGHT;
@@ -94,7 +98,7 @@ if( paintFilter ) paintFilter.onApply = (effect) => {
     effect.setFloat("weaveScale", WEAVE_SCALE * scale);
     effect.setFloat("strength", STRENGTH);
 };
-
+//active ou désactive le filtre sur la caméra du joueur
 let attached = false;
 export function setPaintFilterActive(active:boolean):void {
     if( !paintFilter || active === attached ) return;

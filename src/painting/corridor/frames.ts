@@ -12,6 +12,7 @@ export const frameRoots    = new Map<string, TransformNode>();
 export const frameCanvases = new Map<string, Mesh>();
 export const frameImages   = new Map<string, string>();
 
+// on crée les matériaux pour les bordures
 const borderMaterial = new StandardMaterial("frames.borderMaterial", scene);
 borderMaterial.diffuseColor          = BORDER_COLOR;
 borderMaterial.specularColor         = BORDER_COLOR;
@@ -27,7 +28,7 @@ function createCanvasMaterial(name:string, image:string):StandardMaterial {
     material.maxSimultaneousLights = MAX_LIGHTS;
     return material;
 }
-
+// on crée les cadres et spot lumineux
 for( const { NAME, MODULE, SIDE, FLOOR_Y, WIDTH, HEIGHT, IMAGE } of LIST ) {
     const root = new TransformNode(`frames.${NAME}.root`, scene);
     root.position.set(getNicheWallX(SIDE), FLOOR_Y + CENTER_Y, getModuleCenterZ(MODULE));
@@ -61,6 +62,7 @@ for( const { NAME, MODULE, SIDE, FLOOR_Y, WIDTH, HEIGHT, IMAGE } of LIST ) {
     spot.range     = SPOT_RANGE;
 }
 
+// on récupère la pos du devant du tableau
 export function getFrameFrontPosition(name:string, distance:number):Vector3 {
     const root  = frameRoots.get(name)!;
     const front = new Vector3(-Math.sin(root.rotation.y), 0, -Math.cos(root.rotation.y)).scale(distance);

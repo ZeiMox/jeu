@@ -2,11 +2,14 @@ import { type Color3 } from "@babylonjs/core";
 import { COLORS, HUD } from "./config.ts";
 import { hooksRenderLoop } from "./controls/refresh.ts";
 
+//chaque partie du jeu ajoute une fonction qui renvoit du texte ou null
 const { DOT_SIZE, FONT, TEXT_COLOR } = HUD;
 export const hudMessages:Map<string, () => string | null> = new Map();
 let shownMessage:string | null = null;
 let crosshairWanted = false;
 
+
+//calque qui couvre l'ecran mais laisse passer le clic
 const layer = document.createElement("div");
 layer.id = "hud";
 Object.assign(layer.style, {
@@ -19,6 +22,8 @@ Object.assign(layer.style, {
     display      : "none",
 });
 document.body.appendChild(layer);
+
+//hud en haut à gauche des couleurs 
 const dotsBox = document.createElement("div");
 Object.assign(dotsBox.style, { position:"absolute", top:"18px", left:"18px", display:"flex", gap:"10px" });
 const dots = COLORS.LIST.map(() => {
@@ -34,7 +39,9 @@ const dots = COLORS.LIST.map(() => {
     dotsBox.appendChild(dot);
     return dot;
 });
+
 layer.appendChild(dotsBox);
+//message d'aide en bas de l'ecran
 const message = document.createElement("div");
 Object.assign(message.style, {
     position : "absolute",
@@ -45,6 +52,8 @@ Object.assign(message.style, {
     letterSpacing: ".04em",
 });
 layer.appendChild(message);
+
+//le viseur au centre de l'ecran
 const crosshair = document.createElement("div");
 Object.assign(crosshair.style, {
     position    : "absolute",
@@ -60,12 +69,14 @@ Object.assign(crosshair.style, {
 });
 layer.appendChild(crosshair);
 
+//les modes de tirs
 const modesBox = document.createElement("div");
 Object.assign(modesBox.style, {
     position: "absolute", right:"18px", bottom:"18px", display:"none", gap:"8px", fontSize:"16px",
 });
 layer.appendChild(modesBox);
 
+//hud du boss avec sa barre de vie 
 const bossBox = document.createElement("div");
 Object.assign(bossBox.style, {
     position:"absolute", top:"18px", left:"50%", width:"min(460px, 60%)", transform:"translateX(-50%)",
@@ -94,7 +105,9 @@ Object.assign(livesRow.style, { marginTop:"8px", fontSize:"15px", letterSpacing:
 bossBox.append(bossName, bossTrack, shieldTrack, livesRow);
 layer.appendChild(bossBox);
 
+//on export l'etat du boss
 export type HudBoss = { name:string, health:number, shield:number | null, lives:number, maxLives:number };
+//on met à jour la barre du boss
 export function setBossBar(boss:HudBoss | null):void {
     bossBox.style.display = boss ? "block" : "none";
     if( !boss ) return;
@@ -104,7 +117,10 @@ export function setBossBar(boss:HudBoss | null):void {
     shieldFill.style.width = `${Math.max(boss.shield ?? 0, 0) * 100}%`;
     livesRow.textContent = "✦".repeat(boss.lives) + "✧".repeat(Math.max(boss.maxLives - boss.lives, 0));
 }
+//un mode de tir avec sa touche,nom,couleur
 export type HudShotMode = { key:string, label:string, color:Color3 };
+
+//on affiche les mode de tir avec en entouré celui choisi
 export function setShotModes(modes:HudShotMode[] | null, selected:number = 0):void {
     modesBox.style.display = modes ? "flex" : "none";
     modesBox.replaceChildren(...(modes ?? []).map(({ key, label, color }, i) => {
@@ -122,17 +138,23 @@ export function setShotModes(modes:HudShotMode[] | null, selected:number = 0):vo
         return chip;
     }));
 }
+
+//affiche ou cache l'hud
 export function setHudVisible(visible:boolean):void {
     layer.style.display = visible ? "block" : "none";
 }
+
+//on remplit la pastille de la couleur collectée
 export function fillHudColor(name:string, color:Color3):void {
     const index = COLORS.LIST.findIndex(entry => entry.NAME === name);
     if( index >= 0 ) dots[index].style.backgroundColor = color.toHexString();
 }
+
+//on affiche le viseur seulement quand la souris bouge
 export function setCrosshair(visible:boolean):void {
     crosshairWanted = visible;
 }
-
+//on affiche le premier message dispo et modif que si le texte change
 hooksRenderLoop.set('hud.update', () => {
     let text:string | null = null;
     for( const getMessage of hudMessages.values() ) {

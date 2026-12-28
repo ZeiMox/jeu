@@ -14,9 +14,11 @@ const { DISTANCE, FACING_DOT } = LEVER;
 const { OPEN_DELAY, MIST_Z_OPEN } = DOOR;
 let targeted = false;
 
+// on vérifie si le mesh est un levier
 function isLeverMesh(mesh:AbstractMesh):boolean {
     return leverMeshes.includes(mesh);
 }
+// on vérifie sur le levier et la cible du joueur sont alignés
 function isLeverTargeted():boolean {
     if( isLeverPulled() || playerOnBoard || !arePlayerControlsEnabled() ) return false;
     if( collectedColors.length < COLORS.LIST.length ) return false;
@@ -34,12 +36,14 @@ function isLeverTargeted():boolean {
     return !!hit?.pickedMesh && isLeverMesh(hit.pickedMesh);
 }
 
+// on met à jour le levier et la cible du joueur
 hooksRenderLoop.set('lever.target', () => {
     targeted = isLeverTargeted();
     setLeverHighlight(targeted);
 });
+// on affiche le message d'interaction
 hudMessages.set('lever.hint', () => targeted ? "[Clic] Actionner le levier" : null);
-
+// on gère le clic
 hooksMouseClick.set('lever.click', () => {
     if( !targeted ) return;
     pullLever(() => {

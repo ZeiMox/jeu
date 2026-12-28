@@ -4,6 +4,7 @@ import {
 import { scene } from "./base.ts";
 import { BRUSH } from "./config.ts";
 
+// réglage puis création au hasard d'un graine pour une texture identique à chaque partie
 const {
     ENABLED, SIZE, BASE, DABS, LENGTH_MIN, LENGTH_MAX, WIDTH_MIN, WIDTH_MAX, VALUE_MIN, VALUE_MAX,
     ALPHA_MIN, ALPHA_MAX, ANGLE, ANGLE_SPREAD, LEVEL, WORLD_SIZE, SEED
@@ -19,6 +20,7 @@ function between(min:number, max:number):number {
     return min + random() * (max - min);
 }
 
+// texture des coups de pinceau  
 export const brushTexture = new DynamicTexture("brush.texture", SIZE, scene, true);
 {
     const context = brushTexture.getContext() as CanvasRenderingContext2D;
@@ -47,8 +49,11 @@ export const brushTexture = new DynamicTexture("brush.texture", SIZE, scene, tru
 brushTexture.wrapU = Texture.WRAP_ADDRESSMODE;
 brushTexture.wrapV = Texture.WRAP_ADDRESSMODE;
 
+// pour forcer l'effet
 let brushStrength = 0;
 
+
+//plugin pour ajouter un shader sur le standardMaterial
 class BrushPlugin extends MaterialPluginBase {
     constructor(material:StandardMaterial) {
         super(material, "Brush", 200, { BRUSH:false });
@@ -57,10 +62,13 @@ class BrushPlugin extends MaterialPluginBase {
     getClassName():string {
         return "BrushPlugin";
     }
+    //effets pour les material avec de la lumière et sans texture de couleur
     prepareDefines(defines:MaterialDefines):void {
         const material = this._material as StandardMaterial;
         defines["BRUSH"] = !material.disableLighting && !material.diffuseTexture;
     }
+
+    //ce qu'on envoie au shader
     getSamplers(samplers:string[]):void {
         samplers.push("brushSampler");
     }
@@ -108,9 +116,12 @@ baseColor.rgb *= mix(1.0, brushStrokes(vPositionW), brushStrength);
         };
     }
 }
+
+//on règla la force des effets
 export function setBrushStrength(strength:number):void {
     brushStrength = strength;
 }
+//on ajoute le plugin à chaque standardmaterial
 if( ENABLED ) {
     RegisterMaterialPlugin("Brush", material => material instanceof StandardMaterial ? new BrushPlugin(material) : null);
 }

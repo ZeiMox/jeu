@@ -6,6 +6,8 @@ import { hooksKeyboard, type Keys } from "./controls/keyboard.ts";
 import { hooksRenderLoop } from "./controls/refresh.ts";
 import { figureRoot, setFigureAlpha, setFigureMotion, setFigureVisible } from "./player_body.ts";
 
+
+//réglages des touches, joueur et caméras
 const { KEYS_FORWARD, KEYS_BACKWARD, KEYS_LEFT, KEYS_RIGHT, KEYS_JUMP, MOUSE_SENSITIVITY, PITCH_MIN, PITCH_MAX } = CONTROLS;
 const {
     DIAMETER, HEIGHT, INITIAL_POS,
@@ -13,6 +15,8 @@ const {
     CAM_DISTANCE, CAM_HEIGHT, CAM_MIN_Z, CAM_MIN_DISTANCE, CAM_WALL_MARGIN, CAM_RETURN_SPEED,
     CAM_HIDE_DISTANCE, BODY_HIDDEN_ALPHA
 } = PLAYER;
+
+//etat du joueur et caméra
 const BACKWARD = new Vector3(0, 0, -1);
 let verticalSpeed = 0;
 let grounded      = false;
@@ -28,15 +32,17 @@ let cameraDistanceOverride:number | null = null;
 const cameraShake = Vector3.Zero();
 const input = Vector3.Zero();
 const lastSafePosition = INITIAL_POS.clone();
-
+//crée le joueur et sa zone de collision
 export const playerRoot = new Mesh("player.root", scene);
 playerRoot.position.copyFrom(INITIAL_POS);
 playerRoot.ellipsoid       = new Vector3(DIAMETER / 2, HEIGHT / 2, DIAMETER / 2);
 playerRoot.ellipsoidOffset = new Vector3(0, HEIGHT / 2, 0);
 playerRoot.isPickable      = false;
 
+//le parent suit le joueur
 figureRoot.parent = playerRoot;
 
+//caméra dérrière le joueur 
 export const cameraPivot = new TransformNode("player.cameraPivot", scene);
 cameraPivot.parent     = playerRoot;
 cameraPivot.position.y = CAM_HEIGHT;
@@ -46,7 +52,7 @@ playerCamera.parent = cameraPivot;
 playerCamera.minZ   = CAM_MIN_Z;
 playerCamera.setTarget(Vector3.Zero());
 scene.activeCamera = playerCamera;
-
+//vérifie sii une touche est pressée
 function isPressed(keys:Keys, codes:string[]):boolean {
     return codes.some(code => keys[code]);
 }
@@ -56,6 +62,7 @@ function isSolid(mesh:AbstractMesh):boolean {
 function isCameraObstacle(mesh:AbstractMesh):boolean {
     return isSolid(mesh) && mesh.isVisible;
 }
+//vérifie si le joueur touche le sol
 const groundRay = new Ray(Vector3.Zero(), Vector3.Down(), GROUND_PROBE * 2);
 const cameraRay = new Ray(Vector3.Zero(), BACKWARD.clone(), CAM_DISTANCE + CAM_WALL_MARGIN);
 function isOnGround():boolean {
@@ -63,7 +70,7 @@ function isOnGround():boolean {
     groundRay.origin.y += GROUND_PROBE;
     return scene.pickWithRay(groundRay, isSolid)?.hit ?? false;
 }
-
+//lit les touches pour le déplacement
 function readKeyboard(keys:Keys):void {
     if( !controlsEnabled ) {
         input.setAll(0);
@@ -76,7 +83,7 @@ function readKeyboard(keys:Keys):void {
     if( jumpPressed && !jumpHeld ) jumpRequested = true;
     jumpHeld = jumpPressed;
 }
-
+//on tourne le joueur et la caméra de la souris
 function pivotCamera(event:PointerEvent):void {
     if( !controlsEnabled ) return;
     playerRoot.rotation.y += event.movementX * MOUSE_SENSITIVITY;
@@ -87,6 +94,7 @@ function pivotCamera(event:PointerEvent):void {
     );
 }
 
+//on déplace le joueur à chaque image
 function updatePlayer(rawDt:number):void {
     const dt = Math.min(rawDt, MAX_DT);
     if( dt <= 0 ) return;
@@ -127,7 +135,7 @@ function updatePlayer(rawDt:number):void {
 
     if( playerRoot.position.y < fallLimitY ) teleportPlayer(lastSafePosition);
 }
-
+//on rapproche la caméra si y'a un mur
 function updateCamera(dt:number):void {
     playerRoot.computeWorldMatrix(true);
     cameraPivot.computeWorldMatrix(true);
@@ -146,7 +154,7 @@ function updateCamera(dt:number):void {
 
     setFigureAlpha(camDistance < CAM_HIDE_DISTANCE ? BODY_HIDDEN_ALPHA : 1);
 }
-
+//on branche les fonctions sur le clavier
 hooksKeyboard.set('player.readKeyboard', readKeyboard);
 hooksMouseMove.set('player.pivotCamera', pivotCamera);
 hooksRenderLoop.set('player.move', updatePlayer);
@@ -197,6 +205,8 @@ export function pushPlayer(velocity:Vector3):void {
 export function getPlayerPosition():Vector3 {
     return playerRoot.getAbsolutePosition();
 }
+
+//on fait monter ou descendre le joueur 
 export function boardPlayer(seat:TransformNode):void {
     playerOnBoard = true;
     playerRoot.parent = seat;

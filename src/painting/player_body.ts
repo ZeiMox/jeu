@@ -3,6 +3,7 @@ import { scene } from "./base.ts";
 import { PLAYER, PLAYER_BODY, WEAPON } from "./config.ts";
 import { hooksRenderLoop } from "./controls/refresh.ts";
 
+//réglages corps et animation
 const {
     HEAD_RADIUS, HEAD_STRETCH, HEAD_Y, NECK_RADIUS, NECK_LENGTH,
     CHEST_WIDTH, WAIST_WIDTH, TORSO_HEIGHT, TORSO_DEPTH, SPINE_Y, PELVIS_SIZE,
@@ -15,15 +16,17 @@ const {
 const { MOVE_SPEED } = PLAYER;
 const { HAND_POSITION } = WEAPON;
 const DOWN = new Vector3(0, -1, 0);
-const motion = { forward:0, side:0, airborne:false };
+const motion = { forward:0, side:0, airborne:false }; //etat du mouvement
 let holding = false;
 let phase    = 0;
 let walk     = 0;
 let air      = 0;
 let time     = 0;
 
+//base du corp
 export const figureRoot = new TransformNode("player.figure", scene);
 
+//un matériau par partie du corp
 function createMaterial(name:string):StandardMaterial {
     const material = new StandardMaterial(name, scene);
     material.diffuseColor  = COLOR.clone();
@@ -38,6 +41,7 @@ export const handsMaterial = createMaterial("player.hands");
 export const headMaterial  = createMaterial("player.head");
 const MATERIALS = [legsMaterial, torsoMaterial, armsMaterial, handsMaterial, headMaterial];
 
+//on fait les articulations, membre et boule
 function joint(name:string, parent:TransformNode, position:Vector3):TransformNode {
     const node = new TransformNode(name, scene);
     node.parent = parent;
@@ -62,6 +66,7 @@ function ball(name:string, parent:TransformNode, size:Vector3, position:Vector3,
     return mesh;
 }
 
+//bassin, torse, cou et tête
 ball("player.pelvis", figureRoot, PELVIS_SIZE, new Vector3(0, HIP_Y + PELVIS_SIZE.y / 4, 0), torsoMaterial);
 const spine = joint("player.spine", figureRoot, new Vector3(0, SPINE_Y, 0));
 const torso = MeshBuilder.CreateCylinder("player.torso", {
@@ -80,6 +85,7 @@ neck.material   = headMaterial;
 ball("player.head", spine, new Vector3(HEAD_RADIUS * 2, HEAD_RADIUS * 2 * HEAD_STRETCH, HEAD_RADIUS * 2.1),
     new Vector3(0, HEAD_Y - SPINE_Y, 0), headMaterial);
 
+    //on fait le bras
 type Arm = { shoulder:TransformNode; elbow:TransformNode };
 function createArm(side:number):Arm {
     const name = side > 0 ? "right" : "left";
@@ -91,6 +97,8 @@ function createArm(side:number):Arm {
     ball(`player.${name}Hand`, elbow, HAND_SIZE, new Vector3(0, -FOREARM - HAND_SIZE.y / 2, 0), handsMaterial);
     return { shoulder, elbow };
 }
+
+//on fait les jambes
 type Leg = { hip:TransformNode; knee:TransformNode };
 function createLeg(side:number):Leg {
     const name = side > 0 ? "right" : "left";
@@ -101,17 +109,20 @@ function createLeg(side:number):Leg {
     ball(`player.${name}Foot`, knee, FOOT_SIZE, new Vector3(0, -SHIN - FOOT_SIZE.y / 4, FOOT_SIZE.z / 3), legsMaterial);
     return { hip, knee };
 }
+//on assemble bras et jambes
 const arms = [createArm(-1), createArm(1)];
 const legs = [createLeg(-1), createLeg(1)];
 const figureMeshes:AbstractMesh[] = figureRoot.getChildMeshes();
 for( const mesh of figureMeshes ) mesh.isPickable = false;
 
+//position du bras droit
 const gripTarget = HAND_POSITION.add(GRIP_OFFSET);
 const holdDirection = gripTarget.subtract(new Vector3(SHOULDER_X, SHOULDER_Y, 0)).normalize();
 const holdRotation  = Quaternion.Identity();
 Quaternion.FromUnitVectorsToRef(DOWN, holdDirection, holdRotation);
 const swingRotation = Quaternion.Identity();
 
+//anime le corp pour chaque image
 function animateFigure(dt:number):void {
     time += dt;
     const speed = Math.hypot(motion.forward, motion.side);
@@ -157,6 +168,8 @@ export function setFigureMotion(forward:number, side:number, airborne:boolean):v
     motion.side     = side;
     motion.airborne = airborne;
 }
+
+//fonction pour les autres fichiers pour controler le corps
 export function setFigureHolding(value:boolean):void {
     holding = value;
 }

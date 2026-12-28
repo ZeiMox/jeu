@@ -5,31 +5,20 @@ import { hooksRenderLoop } from "../controls/refresh.ts";
 import { createModelCopy, loadModel, type ModelCopy } from "../models.ts";
 import { createRandom } from "../paintings/zone.ts";
 
-/*
-    Papillons lumineux (GLB importé et animé) qui voltigent devant les colonnes, le long du couloir.
-    Ils brillent à travers la brume, comme les tableaux.
-    Chacun se balade autour de son point d'ancrage en suivant une courbe douce (figure de Lissajous)
-    et se tourne dans le sens de son vol.
- */
 
-/* VARIABLES */
 // Configurations
 const {
     MODEL, COUNT, SIZE, Z_FROM, Z_TO, X_INSIDE, Y_MIN, Y_MAX, RADIUS, WANDER_SPEED, ANIMATION_SPEED, MODEL_ROTATION, YAW_OFFSET, EMISSIVE, ALPHA_CUTOFF, SEED
 } = BUTTERFLIES;
 const { HALF_WIDTH } = CORRIDOR;
-// Papillons chargés, avec leur point d'ancrage et leurs fréquences de balade
+// types 
 type Butterfly = ModelCopy & { anchor:Vector3, freq:Vector3, phase:number };
 const butterflies:Butterfly[] = [];
-// Temps écoulé
 let time = 0;
 
-/* ROOT */
 export const butterfliesRoot = new TransformNode("butterflies.root", scene);
 
-/* MATÉRIAUX */
-// Les textures du modèle n'ont pas de transparence : le fond des ailes est noir.
-// La luminosité de la texture sert de masque : ce qui est noir disparaît, ce qui brille reste.
+// on fait modif les matériaux pour rendre les zones noires transparentes 
 function cutOutBlack(material:Material):void {
     if( !(material instanceof PBRMaterial) || !material.albedoTexture ) return;
     const mask = material.albedoTexture.clone();
@@ -37,15 +26,14 @@ function cutOutBlack(material:Material):void {
     mask.name           = "butterflies.opacity";
     mask.getAlphaFromRGB = true;
     material.opacityTexture            = mask;
-    material.useAlphaFromAlbedoTexture = false;
+    material.useAlphaFromAlbedoTexture = false; 
     material.transparencyMode          = PBRMaterial.PBRMATERIAL_ALPHATEST;
     material.alphaCutOff               = ALPHA_CUTOFF;
-    material.fogEnabled                = false; // Ils percent la brume
+    material.fogEnabled                = false; // pour pas que le brouillard affecte
     material.emissiveIntensity         = EMISSIVE;
 }
 
-/* CHARGEMENT */
-// Un seul chargement, COUNT copies réparties le long du couloir, côtés alternés
+// on charge le modèle et crée des copies aléatoires
 loadModel(MODEL).then(container => {
     for( const material of container.materials ) cutOutBlack(material);
     const random = createRandom(SEED);
@@ -63,20 +51,18 @@ loadModel(MODEL).then(container => {
     }
 });
 
-/* OUTILS */
-// Position d'un papillon sur sa balade à l'instant t
+// on calcule la pos des papillons 
 function getWanderPosition(butterfly:Butterfly, t:number, result:Vector3):Vector3 {
     const { anchor, freq, phase } = butterfly;
     const s = t * WANDER_SPEED;
     return result.set(
-        anchor.x + Math.sin(s * freq.x + phase) * RADIUS * .6, // Moins large : il reste le long des colonnes
+        anchor.x + Math.sin(s * freq.x + phase) * RADIUS * .6, 
         anchor.y + Math.sin(s * freq.y + phase * 2) * RADIUS * .4,
         anchor.z + Math.cos(s * freq.z + phase) * RADIUS,
     );
 }
 
-/* MISE À JOUR */
-// Balade et orientation dans le sens du vol
+// on met à jour la pos et la rotations 
 const ahead = new Vector3();
 hooksRenderLoop.set('butterflies.flutter', (dt:number) => {
     if( !butterfliesRoot.isEnabled() ) return;

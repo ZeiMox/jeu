@@ -14,6 +14,7 @@ let time = 0;
 
 export const whalesRoot = new TransformNode("whales.root", scene);
 
+// on prépare les matériaux pour rendre les baleines blanches et brillantes
 function paintWhite(material:Material):void {
     if( material instanceof PBRMaterial ) {
         material.albedoColor.copyFrom(COLOR);
@@ -25,7 +26,7 @@ function paintWhite(material:Material):void {
         material.emissiveColor.copyFrom(GLOW);
     }
 }
-
+// on charge le modèle et crée des copies
 loadModel(MODEL).then(container => {
     for( const material of container.materials ) paintWhite(material);
     for( let i = 0; i < COUNT; i++ ) {
@@ -37,7 +38,7 @@ loadModel(MODEL).then(container => {
         whales.push(whale);
     }
 });
-
+// on calcule la pos des baleines
 function getOffset(index:number):number {
     const travel = (time * SPEED + index * RANGE / COUNT) % RANGE;
     return RANGE / 2 - travel;
@@ -49,7 +50,7 @@ function getCurve(z:number, index:number):{ x:number, y:number } {
         y: Y + Math.sin(time / Y_PERIOD * Math.PI * 2 + phase) * Y_AMPLITUDE,
     };
 }
-
+// on fait nager les baleines
 hooksRenderLoop.set('whales.swim', (dt:number) => {
     if( !whalesRoot.isEnabled() || whales.length === 0 ) return;
     time += dt;

@@ -4,6 +4,7 @@ import { type Atmosphere, setZoneAtmosphere } from "../atmosphere.ts";
 import { ZONES } from "../config.ts";
 import { setPlayerFallLimit } from "../player.ts";
 
+//réglage de la zone depuis la congif
 export type ZoneSettings = {
     NAME         : string;
     OFFSET       : Vector3;
@@ -17,6 +18,8 @@ export type ZoneSettings = {
     SUN_INTENSITY: number;
     FALL_LIMIT_Y : number;
 };
+
+//zone pendant le jeu
 export type Zone = {
     name      : string;
     root      : TransformNode;
@@ -29,10 +32,12 @@ export type Zone = {
     onExit    : (() => void)[];
 };
 
+//réglages des portails et listes des zones
 const { WIDTH, HEIGHT, CENTER_Y, BORDER, DEPTH, BACK_DEPTH, BORDER_COLOR, BACK_COLOR, GLOW_COLOR } = ZONES.PORTAL;
 const { MAX_LIGHTS } = ZONES;
 export const zones:Map<string, Zone> = new Map();
 
+//création d'un matérieux pour une zone
 export function createZoneMaterial(name:string, color:Color3, emissive:Color3 = Color3.Black()):StandardMaterial {
     const material = new StandardMaterial(name, scene);
     material.diffuseColor          = color;
@@ -41,6 +46,8 @@ export function createZoneMaterial(name:string, color:Color3, emissive:Color3 = 
     material.maxSimultaneousLights = MAX_LIGHTS;
     return material;
 }
+
+//hasard qui donne toujours le même résultat
 export function createRandom(seed:number):() => number {
     let state = seed;
     return () => {
@@ -49,6 +56,7 @@ export function createRandom(seed:number):() => number {
     };
 }
 
+//matériaux du portail
 const borderMaterial = createZoneMaterial("zone.portal.borderMaterial", BORDER_COLOR);
 borderMaterial.specularColor = BORDER_COLOR;
 const backMaterial = createZoneMaterial("zone.portal.backMaterial", BACK_COLOR);
@@ -57,6 +65,7 @@ glowMaterial.emissiveColor   = GLOW_COLOR;
 glowMaterial.disableLighting = true;
 glowMaterial.fogEnabled      = false;
 
+//zone de depart avec le couloir
 export const limboZone:Zone = {
     name      : "limbo",
     root      : new TransformNode("zone.limbo.root", scene),
@@ -71,6 +80,7 @@ export const limboZone:Zone = {
 zones.set(limboZone.name, limboZone);
 export let activeZone:Zone = limboZone;
 
+//création du portail de sortie  avec sa bordure, lumière et cadre
 function createPortal(name:string, parent:TransformNode, position:Vector3, yaw:number):TransformNode {
     const portal = new TransformNode(`zone.${name}.portal`, scene);
     portal.parent     = parent;
@@ -106,6 +116,8 @@ function createPortal(name:string, parent:TransformNode, position:Vector3, yaw:n
     });
     return portal;
 }
+
+//création d'une zone pas disponible au départ
 export function createZone(settings:ZoneSettings):Zone {
     const { NAME, OFFSET, SPAWN, SPAWN_YAW, EXIT, EXIT_YAW, ATMOSPHERE, SUN_DIRECTION, SUN_COLOR, SUN_INTENSITY, FALL_LIMIT_Y } = settings;
     const root = new TransformNode(`zone.${NAME}.root`, scene);
@@ -133,6 +145,7 @@ export function createZone(settings:ZoneSettings):Zone {
     return zone;
 }
 
+//changement de zone, de l'ancienne à la nouvelle 
 export function activateZone(zone:Zone):void {
     if( zone === activeZone ) return;
     activeZone.onExit.forEach(callback => callback());

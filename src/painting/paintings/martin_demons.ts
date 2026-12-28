@@ -8,6 +8,7 @@ import { particlesTexture } from "../particles.ts";
 import { getPlayerPosition, pushPlayer } from "../player.ts";
 import { createRandom, createZoneMaterial } from "./zone.ts";
 
+//information pour chaque démon
 type Demon = {
     root    : TransformNode,
     parts   : InstancedMesh[],
@@ -21,6 +22,7 @@ type Demon = {
     attacking: boolean,
 };
 
+//réglages des demons
 const {
     HITS, BOB, BOB_SPEED, AGGRO, LEASH, SPEED, TOUCH, PUSH, PUSH_UP, COOLDOWN, HIT_PULSE,
     DEATH_TIME, SIZE, FLAP_SPEED, FLAP_ANGLE, BODY_COLOR, BODY_GLOW, WING_COLOR, HORN_COLOR, EYE_GLOW, BURST, BURST_COLOR
@@ -30,8 +32,11 @@ const bobOffset = new Vector3();
 const demons:Demon[] = [];
 let time = 0;
 
+//base des demons
 export const demonsRoot = new TransformNode("demons.root", scene);
 
+
+//matériaux et modèle du corps
 const bodyMaterial = createZoneMaterial("demons.bodyMaterial", BODY_COLOR, BODY_GLOW);
 const wingMaterial = createZoneMaterial("demons.wingMaterial", WING_COLOR, BODY_GLOW);
 wingMaterial.backFaceCulling = false;
@@ -51,6 +56,7 @@ const eyeModel   = model(MeshBuilder.CreateSphere("demons.eye", { diameter:.09, 
 const armModel   = model(MeshBuilder.CreateCylinder("demons.arm", { diameterTop:.12, diameterBottom:.05, height:.65, tessellation:6 }, scene), bodyMaterial);
 const wingModel = model(MeshBuilder.CreateDisc("demons.wing", { radius:.8, tessellation:3 }, scene), wingMaterial);
 
+//on copie une partie du corp pour un demon
 function part(source:Mesh, demon:TransformNode, position:Vector3, rotation = Vector3.Zero(), scaling = Vector3.One()):InstancedMesh {
     const instance = source.createInstance(`${demon.name}.${source.name.split(".")[1]}`);
     instance.parent = demon;
@@ -59,6 +65,8 @@ function part(source:Mesh, demon:TransformNode, position:Vector3, rotation = Vec
     instance.scaling.copyFrom(scaling);
     return instance;
 }
+
+//on ajoute un demon à un endroit
 export function addDemon(home:Vector3):number {
     const i = demons.length;
     const root = new TransformNode(`demons.${i}`, scene);
@@ -85,6 +93,8 @@ export function addDemon(home:Vector3):number {
     demons.push({ root, parts, wings, home:home.clone(), phase:random() * Math.PI * 2, hits:0, cooldown:0, pulse:0, dying:-1, attacking:false });
     return i;
 }
+
+//remet les demons à leur place
 export function resetDemons():void {
     for( const demon of demons ) {
         demon.root.setEnabled(true);
@@ -94,6 +104,7 @@ export function resetDemons():void {
     }
 }
 
+//explosion quand un demon meurt
 const burstEmitter = Vector3.Zero();
 const burst = new ParticleSystem("demons.burst", BURST * 2, scene);
 burst.particleTexture = particlesTexture;
@@ -114,6 +125,7 @@ burst.gravity         = new Vector3(0, -3, 0);
 burst.blendMode       = ParticleSystem.BLENDMODE_ADD;
 burst.start();
 
+//pour faire bouger les demons
 const toTarget = Vector3.Zero();
 hooksRenderLoop.set('demons.fly', (dt:number) => {
     if( !demonsRoot.isEnabled() ) return;
@@ -154,6 +166,7 @@ hooksRenderLoop.set('demons.fly', (dt:number) => {
     }
 });
 
+//réagit quand un tir touche un démon
 export function hitDemon(mesh:AbstractMesh):void {
     const demon = demons.find(entry => entry.dying < 0 && entry.parts.includes(mesh as InstancedMesh));
     if( !demon ) return;
@@ -166,6 +179,8 @@ export function hitDemon(mesh:AbstractMesh):void {
         burst.manualEmitCount = BURST;
     }
 }
+
+//indique quand un demon est vaincu ou si il nous attaque
 export function isDemonDown(index:number):boolean {
     return demons[index].dying >= 0;
 }

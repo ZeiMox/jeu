@@ -1,6 +1,8 @@
 import { type Color3, Mesh, VertexData } from "@babylonjs/core";
 import { scene } from "../base.ts";
 
+
+//réglages du rocher
 export type RockOptions = {
     radiusTop   : number,
     radiusBottom: number,
@@ -15,18 +17,20 @@ export type RockOptions = {
     random      : () => number,
 };
 
+
+//création d'un rocher irrégulier avec de la mousse
 export function createPaintedRock(name:string, options:RockOptions):Mesh {
     const { radiusTop, radiusBottom, height, sides, rings, jitter, dark, light, moss, strata, random } = options;
     const positions:number[] = [];
     const colors:number[]    = [];
     const indices:number[]   = [];
-    const pushColor = (y:number, isMoss:boolean) => {
+    const pushColor = (y:number, isMoss:boolean) => { //on choisi la couleur d'un point
         const band = (Math.sin(y * strata * Math.PI * 2) + 1) / 2;
         const mix  = Math.min(Math.max(band * .7 + random() * .3, 0), 1);
         const color = isMoss ? moss.scale(.85 + random() * .3) : dark.scale(1 - mix).add(light.scale(mix));
         colors.push(color.r, color.g, color.b, 1);
     };
-    const angleOffset = random() * Math.PI * 2;
+    const angleOffset = random() * Math.PI * 2; //on place les points en cercle
     for( let r = 0; r <= rings; r++ ) {
         const t = r / rings;
         const top = r === rings;
@@ -42,6 +46,7 @@ export function createPaintedRock(name:string, options:RockOptions):Mesh {
             pushColor(y, false);
         }
     }
+    //on fait un triangle pour faire les cotés
     for( let r = 0; r < rings; r++ ) {
         for( let s = 0; s < sides; s++ ) {
             const a = r * sides + s;
@@ -51,6 +56,7 @@ export function createPaintedRock(name:string, options:RockOptions):Mesh {
             indices.push(a, b, c, b, d, c);
         }
     }
+    //on ferme le dessus du rocher avec de la mousse
     const topRing = positions.length / 3;
     const sideTop = rings * sides;
     for( let s = 0; s < sides; s++ ) {
@@ -62,7 +68,7 @@ export function createPaintedRock(name:string, options:RockOptions):Mesh {
     positions.push(0, 0, 0);
     pushColor(0, true);
     for( let s = 0; s < sides; s++ ) indices.push(center, topRing + s, topRing + (s + 1) % sides);
-    const mesh = new Mesh(name, scene);
+    const mesh = new Mesh(name, scene); //on fait le mesh
     const data = new VertexData();
     data.positions = positions;
     data.indices   = indices;

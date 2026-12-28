@@ -10,16 +10,17 @@ export type Interaction = {
     getDistance: () => number | null;
     action     : () => void;
 };
-
+// on gère les interactions
 const { KEYS_INTERACT } = CONTROLS;
 export const interactions:Map<string, Interaction> = new Map();
 let interactHeld = false;
 let interactionsEnabled = true;
 
+// on récupère l'interaction la plus proche
 export function getCurrentInteraction():Interaction | null {
     if( !interactionsEnabled ) return null;
     let best:Interaction | null = null;
-    let bestDistance = Infinity;
+    let bestDistance = Infinity; // la distance de l'interaction la plus proche
     for( const interaction of interactions.values() ) {
         const distance = interaction.getDistance();
         if( distance === null ) continue;
@@ -36,18 +37,20 @@ export function getCurrentInteraction():Interaction | null {
 export function setInteractionsEnabled(enabled:boolean):void {
     interactionsEnabled = enabled;
 }
-
+// on récupère la distance entre le joueur et un point
 export function getNearDistance(point:Vector3, maxDistance:number, maxHeightDiff:number):number | null {
     if( playerOnBoard ) return null;
     const player = getPlayerPosition();
     const distance = Math.hypot(point.x - player.x, point.z - player.z);
     return distance <= maxDistance && Math.abs(point.y - player.y) <= maxHeightDiff ? distance : null;
 }
-
+// on affiche le message d'intéraction
 hudMessages.set('interactions.label', () => {
     const interaction = getCurrentInteraction();
     return interaction ? `[E] ${interaction.label}` : null;
 });
+
+// on gère l'appui sur la touche d'interaction
 hooksKeyboard.set('interactions.press', (keys:Keys) => {
     const pressed = KEYS_INTERACT.some(code => keys[code]);
     if( pressed && !interactHeld ) getCurrentInteraction()?.action();

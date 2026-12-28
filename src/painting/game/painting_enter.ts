@@ -28,6 +28,7 @@ const steps:Step[] = [];
 let stepTime = 0;
 let enteredFrame:string | null = null;
 
+//on met tous les éléments dans une même zone
 for( const root of [corridorRoot, pitRoot, farLightRoot, railsRoot, wagonRoot, mistWallRoot, doorRoot, leverRoot, whalesRoot, butterfliesRoot, ...frameRoots.values()] ) {
     root.parent = limboZone.root;
 }
@@ -41,6 +42,7 @@ function getFront(node:TransformNode):Vector3 {
     const yaw = node.rotation.y;
     return new Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
 }
+// on regarde la distance entre la peinture et le joueur
 function getApproachDistance(point:Vector3, front:Vector3):number | null {
     if( playerOnBoard || steps.length > 0 ) return null;
     const player = getPlayerPosition();
@@ -57,13 +59,13 @@ function setControls(enabled:boolean):void {
     setPlayerControls(enabled);
     setInteractionsEnabled(enabled);
 }
-
+// fonction pour rentrer dans la peinture
 function enterPainting(name:string):void {
     const zone   = zones.get(name)!;
     const canvas = frameCanvases.get(name)!;
     enteredFrame = name;
     setControls(false);
-
+// animation de quand on rentre dans la peinture
     const from:ScreenRect = getMeshScreenRect(canvas, playerCamera);
     showOverlay(frameImages.get(name)!);
     setOverlayRect(from);
@@ -85,6 +87,8 @@ function enterPainting(name:string):void {
         } },
     );
 }
+
+// animation de quand on quitte la peinture 
 function exitPainting():void {
     const name   = enteredFrame ?? frameRoots.keys().next().value!;
     const root   = frameRoots.get(name)!;
@@ -115,6 +119,7 @@ function exitPainting():void {
     );
 }
 
+// le message pour te dire d'entrer
 for( const [name, root] of frameRoots ) {
     interactions.set(`painting.enter.${name}`, {
         label      : "Entrer dans le tableau",
@@ -123,6 +128,8 @@ for( const [name, root] of frameRoots ) {
         action     : () => enterPainting(name),
     });
 }
+
+// le message pour te dire de sortir
 interactions.set('painting.exit', {
     label      : "Sortir du tableau",
     priority   : PRIORITY,
@@ -130,6 +137,7 @@ interactions.set('painting.exit', {
     action     : exitPainting,
 });
 
+// le hook de la transition
 hooksRenderLoop.set('painting.transition', (dt:number) => {
     const step = steps[0];
     if( !step ) return;

@@ -13,6 +13,7 @@ export function createColorShard(zone:Zone, position:Vector3, isAvailable:() => 
     const name  = zone.name;
     const color:Color3 = COLORS.LIST.find(entry => entry.NAME === name)!.PAINT;
 
+    //on crée le cristal qui brille de lui même
     const shard = MeshBuilder.CreatePolyhedron(`shard.${name}`, { type:1, size:SIZE }, scene);
     const material = new StandardMaterial(`shard.${name}.material`, scene);
     material.emissiveColor   = color.scale(GLOW);
@@ -22,6 +23,7 @@ export function createColorShard(zone:Zone, position:Vector3, isAvailable:() => 
     shard.parent     = zone.root;
     shard.isPickable = false;
 
+    // on projette la lumière du cristal sur une zone autour
     const light = new PointLight(`shard.${name}.light`, position.clone(), scene);
     light.diffuse   = color;
     light.specular  = color;
@@ -29,12 +31,14 @@ export function createColorShard(zone:Zone, position:Vector3, isAvailable:() => 
     light.range     = LIGHT_RANGE;
     light.parent    = zone.root;
 
+    // quand on le ramasse la couleur disparait
     const hide = () => {
         shard.setEnabled(false);
         light.setEnabled(false);
     };
     if( hasColor(name) ) hide();
 
+    // animation du cristal seulement dans sa zone active
     hooksRenderLoop.set(`shard.${name}.float`, () => {
         if( activeZone !== zone || !shard.isEnabled() ) return;
         const available = isAvailable();
@@ -44,6 +48,7 @@ export function createColorShard(zone:Zone, position:Vector3, isAvailable:() => 
         shard.position.y = position.y + Math.sin(time * BOB_SPEED) * BOB;
     });
 
+    // message pour ramasser le cristal quand il est visible
     interactions.set(`shard.${name}.pickup`, {
         label      : "Ramasser la couleur",
         priority   : PRIORITY,

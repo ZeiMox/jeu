@@ -2,6 +2,7 @@ import { Color3, type InstancedMesh, Mesh, MeshBuilder, PointLight, Quaternion, 
 import { scene } from "./base.ts";
 import { CORRIDOR, RAILS, WAGON } from "./config.ts";
 
+//réglages du wagon
 const {
     BODY_WIDTH, BODY_LENGTH, BODY_BOTTOM, BODY_HEIGHT, THICKNESS, RIM_SIZE, STRAP_WIDTH, STRAP_Z,
     WHEEL_RADIUS, WHEEL_Z, WHEEL_RIM, WHEEL_SPOKES, WHEEL_HUB, AXLE_RADIUS,
@@ -11,10 +12,11 @@ const {
 const { GAUGE } = RAILS;
 const { MAX_LIGHTS } = CORRIDOR;
 const BODY_TOP = BODY_BOTTOM + BODY_HEIGHT;
-
+//base du wagon, le déplacer, deplace tout
 export const wagonRoot = new TransformNode("wagon.root", scene);
 wagonRoot.rotationQuaternion = Quaternion.Identity();
 
+//materiaux
 export const woodMaterial = new StandardMaterial("wagon.woodMaterial", scene);
 woodMaterial.diffuseColor          = WOOD_COLOR.clone();
 woodMaterial.specularColor         = Color3.Black();
@@ -28,11 +30,13 @@ glassMaterial.emissiveColor   = LANTERN_GLOW;
 glassMaterial.diffuseColor    = Color3.Black();
 glassMaterial.disableLighting = true;
 
+//crée un bloc
 function box(name:string, width:number, height:number, depth:number, x:number, y:number, z:number):Mesh {
     const mesh = MeshBuilder.CreateBox(`wagon.${name}`, { width, height, depth }, scene);
     mesh.position.set(x, y, z);
     return mesh;
 }
+//on fusionne en une seule mesh
 function merge(name:string, parts:Mesh[], material:StandardMaterial):Mesh {
     const mesh = Mesh.MergeMeshes(parts, true)!;
     mesh.name       = `wagon.${name}`;
@@ -42,6 +46,7 @@ function merge(name:string, parts:Mesh[], material:StandardMaterial):Mesh {
     return mesh;
 }
 
+//on fait la caisse 
 const halfWidth  = BODY_WIDTH / 2;
 const halfLength = BODY_LENGTH / 2;
 const wallY      = BODY_BOTTOM + BODY_HEIGHT / 2;
@@ -73,6 +78,7 @@ for( const z of [-WHEEL_Z, WHEEL_Z] ) {
     axle.position.set(0, WHEEL_RADIUS, z);
     metalParts.push(axle);
 }
+//la lantern et lumière du wagon
 const lanternPost = MeshBuilder.CreateCylinder("wagon.lanternPost", { diameter:AXLE_RADIUS * 2, height:LANTERN_POST_HEIGHT }, scene);
 lanternPost.position.set(0, BODY_TOP + LANTERN_POST_HEIGHT / 2, halfLength + RIM_SIZE);
 metalParts.push(lanternPost);
@@ -91,6 +97,7 @@ lanternLight.specular  = LANTERN_LIGHT_COLOR;
 lanternLight.intensity = LANTERN_INTENSITY;
 lanternLight.range     = LANTERN_RANGE;
 
+//on fait la roue
 const rim = MeshBuilder.CreateTorus("wagon.wheelRim", { diameter:WHEEL_RADIUS * 2 - WHEEL_RIM, thickness:WHEEL_RIM, tessellation:24 }, scene);
 rim.rotation.z = Math.PI / 2;
 const hub = MeshBuilder.CreateCylinder("wagon.wheelHub", { diameter:WHEEL_HUB * 2, height:WHEEL_RIM * 1.5 }, scene);
@@ -100,6 +107,7 @@ const spokes = Array.from({ length:WHEEL_SPOKES }, (_, i) => {
     spoke.rotation.x = Math.PI * i / WHEEL_SPOKES;
     return spoke;
 });
+//on place les roues
 const wheelModel = Mesh.MergeMeshes([rim, hub, ...spokes], true)!;
 wheelModel.name       = "wagon.wheelModel";
 wheelModel.material   = metalMaterial;
@@ -116,11 +124,12 @@ for( const z of [-WHEEL_Z, WHEEL_Z] ) {
         wagonWheels.push(wheel);
     }
 }
-
+//on place le joueur dans le wagon
 export const wagonSeat = new TransformNode("wagon.seat", scene);
 wagonSeat.parent   = wagonRoot;
 wagonSeat.position = new Vector3(0, BODY_BOTTOM + THICKNESS, SEAT_Z);
 
+//zone de collision du wagon
 export const wagonHitbox = MeshBuilder.CreateBox("wagon.hitbox", {
     width : GAUGE + WHEEL_RIM * 2,
     height: HITBOX_HEIGHT,

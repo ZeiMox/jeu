@@ -11,9 +11,12 @@ import { setFigureHolding } from "./player_body.ts";
 import { particlesTexture } from "./particles.ts";
 import { setCrosshair, setShotModes } from "./hud.ts";
 
+// mode du tir et couleur
 export type Shot = { mode:string, color:Color3 };
 type Projectile = { mesh:Mesh; velocity:Vector3; age:number; shot:Shot; sky:boolean; homing:boolean };
 
+
+//réglages du pistolet
 const {
     BODY_SIZE, BARREL_LENGTH, BARREL_RADIUS, TANK_RADIUS, GRIP_SIZE, BODY_COLOR, DEFAULT_PAINT, PAINT_GLOW,
     HAND_POSITION, FIRE_DELAY, SPEED, GRAVITY, AIM_RANGE, PROJECTILE_SIZE, PROJECTILE_LIFE, MAX_PROJECTILES,
@@ -21,9 +24,9 @@ const {
     SPLASH_POWER_MIN, SPLASH_POWER_MAX, SPLASH_GRAVITY, PALETTE, SKY_SHOT_TIME, HOMING_CONE, HOMING_TURN, HOMING_RANGE
 } = WEAPON;
 const DEFAULT_MODE = "color";
-export const weaponHits:Map<string, (mesh:AbstractMesh, point:Vector3, shot:Shot) => void> = new Map();
+export const weaponHits:Map<string, (mesh:AbstractMesh, point:Vector3, shot:Shot) => void> = new Map(); //fonction de quand un tir touche
 export const weaponSkyHits:Map<string, (direction:Vector3, shot:Shot) => void> = new Map();
-export const weaponTargets:Map<string, () => Vector3[]> = new Map();
+export const weaponTargets:Map<string, () => Vector3[]> = new Map(); //tir à tête chercheuse 
 let equipped = false;
 let fired = false;
 let cooldown = 0;
@@ -33,8 +36,10 @@ let modes:WeaponMode[] | null = null;
 let modeIndex    = 0;
 let paletteIndex = 0;
 
+//base du pistolet
 export const weaponRoot = new TransformNode("weapon.root", scene);
 
+//materieux et peinture
 const bodyMaterial = new StandardMaterial("weapon.bodyMaterial", scene);
 bodyMaterial.diffuseColor  = BODY_COLOR;
 bodyMaterial.specularColor = BODY_COLOR;
@@ -43,6 +48,7 @@ paintMaterial.diffuseColor  = paint;
 paintMaterial.emissiveColor = paint.scale(PAINT_GLOW);
 paintMaterial.specularColor = Color3.Black();
 
+//on créer le pistolet
 const body = MeshBuilder.CreateBox("weapon.body", { width:BODY_SIZE.x, height:BODY_SIZE.y, depth:BODY_SIZE.z }, scene);
 const barrel = MeshBuilder.CreateCylinder("weapon.barrel", { height:BARREL_LENGTH, diameter:BARREL_RADIUS * 2, tessellation:10 }, scene);
 barrel.rotation.x = Math.PI / 2;
@@ -61,6 +67,7 @@ const muzzle = new TransformNode("weapon.muzzle", scene);
 muzzle.parent     = weaponRoot;
 muzzle.position.z = BODY_SIZE.z / 2 + BARREL_LENGTH;
 
+//éclaboussures de la peinture 
 const splashEmitter = Vector3.Zero();
 const splash = new ParticleSystem("weapon.splash", SPLASH_CAPACITY, scene);
 splash.particleTexture = particlesTexture;
@@ -78,9 +85,12 @@ splash.gravity         = SPLASH_GRAVITY;
 splash.blendMode       = ParticleSystem.BLENDMODE_STANDARD;
 splash.start();
 
+//on choisi les objets que les tirs touchent
 function isTarget(mesh:AbstractMesh):boolean {
     return mesh.isPickable && mesh.isVisible && mesh.isEnabled() && !mesh.name.startsWith("weapon.");
 }
+
+//éclaboussure sur l'endroit touché
 function splashAt(point:Vector3, color:Color3):void {
     splashEmitter.copyFrom(point);
     splash.color1    = new Color4(color.r, color.g, color.b, 1);
@@ -88,7 +98,7 @@ function splashAt(point:Vector3, color:Color3):void {
     splash.colorDead = new Color4(color.r, color.g, color.b, 0);
     splash.manualEmitCount = SPLASH_COUNT;
 }
-
+//affiche et change le mode de couleurs
 function getModeColor(index:number):Color3 {
     return modes?.[index].COLOR ?? PALETTE[paletteIndex % PALETTE.length];
 }
@@ -113,6 +123,7 @@ function scrollMode(direction:number):void {
     selectMode((modeIndex + direction + modes.length) % modes.length);
 }
 
+//on tire vers le centre de l'ecran
 function fire():void {
     if( !equipped || cooldown > 0 || !arePlayerControlsEnabled() ) return;
     if( document.pointerLockElement !== scene.getEngine().getRenderingCanvas() ) return;
@@ -122,7 +133,7 @@ function fire():void {
     const hit = scene.pickWithRay(aim, isTarget);
     const sky = !(hit?.hit && hit.pickedPoint);
     const target = sky ? aim.origin.add(aim.direction.scale(AIM_RANGE)) : hit!.pickedPoint!;
-    const mode = modes?.[modeIndex] ?? null;
+    const mode = modes?.[modeIndex] ?? null; //le mode de couleur tiré
     const shot:Shot = mode
         ? { mode:mode.NAME, color:getModeColor(modeIndex).clone() }
         : { mode:DEFAULT_MODE, color:paint.clone() };
@@ -131,7 +142,7 @@ function fire():void {
         paletteIndex++;
         showModes();
     }
-    const start = muzzle.getAbsolutePosition().clone();
+    const start = muzzle.getAbsolutePosition().clone(); //on fait la boule de peinture
     const mesh = MeshBuilder.CreateSphere("weapon.projectile", { diameter:PROJECTILE_SIZE, segments:6 }, scene);
     mesh.position.copyFrom(start);
     const material = paintMaterial.clone("weapon.projectileMaterial");
@@ -145,11 +156,15 @@ function fire():void {
     projectiles.push({ mesh, velocity, age:0, shot, sky:sky && !homing, homing });
     if( projectiles.length > MAX_PROJECTILES ) removeProjectile(0);
 }
+
+//supprime une boule de peinture
 function removeProjectile(index:number):void {
     const [projectile] = projectiles.splice(index, 1);
     projectile.mesh.material?.dispose();
     projectile.mesh.dispose();
 }
+
+//on dirige la boule vers la cible la plus proche
 const toCandidate = Vector3.Zero();
 function steer(projectile:Projectile, dt:number):void {
     const position = projectile.mesh.position;
@@ -174,6 +189,8 @@ function steer(projectile:Projectile, dt:number):void {
     Vector3.LerpToRef(heading, wanted, t, heading);
     heading.normalize().scaleToRef(SPEED, projectile.velocity);
 }
+
+//déplace les tirs et vérifie qu'ils touchent
 const flightRay = new Ray(Vector3.Zero(), Vector3.Forward(), 1);
 function updateProjectiles(dt:number):void {
     cooldown = Math.max(cooldown - dt, 0);
@@ -203,6 +220,7 @@ function updateProjectiles(dt:number):void {
     }
 }
 
+//on branche tout sur la souris et clavier
 hooksMouseClick.set('weapon.fire', fire);
 hooksRenderLoop.set('weapon.projectiles', updateProjectiles);
 hooksKeyboard.set('weapon.modes', readModeKeys);

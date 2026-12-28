@@ -1,8 +1,10 @@
 import { Color3, Effect, type Mesh, MeshBuilder, ShaderMaterial, type TransformNode, Vector3, Vector4 } from "@babylonjs/core";
 import { scene } from "../base.ts";
 
+//réglage du ciel
 export type Vortex = { direction:Vector3, radius:number, strength:number, spin:number };
 export type Star   = { direction:Vector3, size:number };
+//fonction qui modif le ciel pendant le jeu
 export type SwirlSkyOptions = {
     diameter   : number,
     top        : Color3,
@@ -31,8 +33,10 @@ export type SwirlSky = {
     addVortex: (direction:Vector3) => void,
     addStar  : (direction:Vector3, color:Color3) => void,
 };
+//trace par un tir
 type Trace = { direction:Vector3, size:number, color:Color3, strength:number, target:number, spin:number };
 
+//code du ciel 
 Effect.ShadersStore["swirlSkyVertexShader"] = `
 precision highp float;
 attribute vec3 position;
@@ -165,6 +169,7 @@ void main(void) {
     gl_FragColor = vec4(color, 1.0);
 }`;
 
+//gestions des trainés laissées par les tirs
 function weight(direction:Vector3, center:Vector3, size:number):number {
     return Math.exp(-2 * (1 - Vector3.Dot(direction, center)) / (size * size));
 }
@@ -177,7 +182,7 @@ function packTraces(list:Trace[], max:number, pack:(trace:Trace) => number[]):nu
     for( let i = 0; i < max; i++ ) values.push(...(list[i] ? pack(list[i]) : [0, 0, 0, 0]));
     return values;
 }
-
+//création du ciel
 export function createSwirlSky(name:string, parent:TransformNode, options:SwirlSkyOptions):SwirlSky {
     const {
         diameter, top, horizon, stroke, light, starColor, moonColor, deadCanvas, deadStroke,
@@ -191,7 +196,7 @@ export function createSwirlSky(name:string, parent:TransformNode, options:SwirlS
     const paints:Trace[]       = [];
     const userVortices:Trace[] = [];
     const userStars:Trace[]    = [];
-
+//matériaux du ciel
     const material = new ShaderMaterial(`${name}.material`, scene, "swirlSky", {
         attributes: ["position"],
         uniforms  : [
@@ -221,6 +226,7 @@ export function createSwirlSky(name:string, parent:TransformNode, options:SwirlS
     material.setArray4("stars", stars.flatMap((s, i) => [...starAxes[i].asArray(), s.size]));
     material.setVector4("moon", new Vector4(moonAxis.x, moonAxis.y, moonAxis.z, moon.size));
 
+    //sphère qui entoure le joueur
     const dome = MeshBuilder.CreateSphere(name, { diameter, segments:32 }, scene);
     dome.material         = material;
     dome.isPickable       = false;
@@ -252,6 +258,7 @@ export function createSwirlSky(name:string, parent:TransformNode, options:SwirlS
     }
     upload();
 
+    //on ajoute de la couleur dans le ciel
     function addLife(direction:Vector3, color:Color3, strength:number, size:number):void {
         if( paints.length >= paint.max ) {
             let nearest = paints[0];
@@ -267,6 +274,7 @@ export function createSwirlSky(name:string, parent:TransformNode, options:SwirlS
         pushTrace(paints, { direction:direction.normalizeToNew(), size, color:color.clone(), strength:0, target:strength, spin:0 }, paint.max);
     }
 
+    //on anime le ciel et lui ajoute des élements 
     return {
         dome,
         update: (dt:number) => {

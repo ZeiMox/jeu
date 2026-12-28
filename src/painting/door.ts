@@ -4,6 +4,7 @@ import { CORRIDOR, DOOR } from "./config.ts";
 import { hooksRenderLoop } from "./controls/refresh.ts";
 import { getNicheWallX } from "./corridor/corridor.ts";
 
+//réglage et etat de l'ouverture de la porte
 const {
     Z, WALL_HEIGHT, WALL_THICKNESS, WALL_MARGIN, WIDTH, HEIGHT, LEAF_THICKNESS, TRIM,
     WALL_COLOR, LEAF_COLOR, TRIM_COLOR, OPEN_ANGLE, OPEN_TIME
@@ -14,9 +15,11 @@ let opening = false;
 let waitTime = 0;
 let progress = 0;
 
+//on attache tout les elements 
 export const doorRoot = new TransformNode("door.root", scene);
 doorRoot.position.z = Z;
 
+//materiaux de la porte
 function createMaterial(name:string, color:Color3, shiny:boolean = false):StandardMaterial {
     const material = new StandardMaterial(`door.${name}`, scene);
     material.diffuseColor          = color;
@@ -28,6 +31,7 @@ const wallMaterial = createMaterial("wallMaterial", WALL_COLOR);
 const leafMaterial = createMaterial("leafMaterial", LEAF_COLOR);
 const trimMaterial = createMaterial("trimMaterial", TRIM_COLOR, true);
 
+//on fait un bloc solide à partir des bords
 function slab(name:string, xMin:number, xMax:number, yMin:number, yMax:number, depth:number, material:StandardMaterial, parent:TransformNode):Mesh {
     const mesh = MeshBuilder.CreateBox(`door.${name}`, { width:xMax - xMin, height:yMax - yMin, depth }, scene);
     mesh.position.set((xMin + xMax) / 2, (yMin + yMax) / 2, 0);
@@ -36,7 +40,7 @@ function slab(name:string, xMin:number, xMax:number, yMin:number, yMax:number, d
     mesh.parent          = parent;
     return mesh;
 }
-
+//mur de l'ouverture avec le cadre pour qu'il dépasse
 const halfDoor = WIDTH / 2;
 slab("wall.left",  -HALF_WIDTH, -halfDoor, 0, WALL_HEIGHT, WALL_THICKNESS, wallMaterial, doorRoot);
 slab("wall.right", halfDoor, HALF_WIDTH,   0, WALL_HEIGHT, WALL_THICKNESS, wallMaterial, doorRoot);
@@ -46,6 +50,8 @@ slab("trim.left",  -halfDoor - TRIM, -halfDoor, 0, HEIGHT + TRIM, trimDepth, tri
 slab("trim.right", halfDoor, halfDoor + TRIM,   0, HEIGHT + TRIM, trimDepth, trimMaterial, doorRoot);
 slab("trim.top",   -halfDoor - TRIM, halfDoor + TRIM, HEIGHT, HEIGHT + TRIM, trimDepth, trimMaterial, doorRoot);
 
+
+// on attache la position pour faire pivoter 
 const leaves = [-1, 1].map(side => {
     const hinge = new TransformNode(`door.hinge.${side}`, scene);
     hinge.parent     = doorRoot;
@@ -57,7 +63,7 @@ const leaves = [-1, 1].map(side => {
     band.checkCollisions = false;
     return { hinge, side };
 });
-
+//animation de l'ouverture de la porte
 hooksRenderLoop.set('door.open', (dt:number) => {
     if( !opening || progress >= 1 ) return;
     if( waitTime > 0 ) {
@@ -68,12 +74,14 @@ hooksRenderLoop.set('door.open', (dt:number) => {
     const eased = progress * progress * (3 - 2 * progress);
     for( const { hinge, side } of leaves ) hinge.rotation.y = side * OPEN_ANGLE * eased;
 });
-
+//ouvre la porte après un delais
 export function openDoor(delay:number = 0):void {
     if( opening ) return;
     opening  = true;
     waitTime = delay;
 }
+
+//vrai quand la porte s'ouvre
 export function isDoorOpen():boolean {
     return progress > 0;
 }

@@ -4,6 +4,8 @@ import { getPlayerPosition, playerCamera } from "./player.ts";
 import { hooksRenderLoop } from "./controls/refresh.ts";
 import { ATMOSPHERE } from "./config.ts";
 
+
+// ambiance d'une zone avec du brouillard et lumière
 export type Atmosphere = {
     FOG_COLOR        : Color3;
     FOG_DENSITY      : number;
@@ -11,7 +13,7 @@ export type Atmosphere = {
     AMBIENT_GROUND   : Color3;
     AMBIENT_INTENSITY: number;
 };
-
+// on règle la distance de vu et la zone de l'atmosphère quand le joueur n'est plus dedans
 const {
     AMBIENT_SKY, AMBIENT_GROUND, AMBIENT_INTENSITY, FOG_COLOR, FOG_DENSITY, VIEW_DISTANCE,
     HELL_DEPTH, HELL_FOG_COLOR, HELL_FOG_DENSITY, HELL_AMBIENT, HELL_AMBIENT_GROUND, HELL_AMBIENT_INTENSITY,
@@ -21,17 +23,20 @@ const {
 const ZONE_VIEW_DISTANCE = playerCamera.maxZ;
 let zoneAtmosphere:Atmosphere | null = null;
 
+// lumière ambiante
 light.diffuse     = AMBIENT_SKY.clone();
 light.groundColor = AMBIENT_GROUND.clone();
 light.specular    = Color3.Black();
 light.intensity   = AMBIENT_INTENSITY;
 
+//brouillard
 scene.fogMode    = Scene.FOGMODE_EXP2;
 scene.fogColor   = FOG_COLOR.clone();
 scene.fogDensity = FOG_DENSITY;
 scene.clearColor = new Color4(FOG_COLOR.r, FOG_COLOR.g, FOG_COLOR.b, 1);
 playerCamera.maxZ = VIEW_DISTANCE;
 
+// effet final sur la scène avec un halo sur les zones lumineuse, des bords sombre et du flou de profondeur
 export const pipeline = new DefaultRenderingPipeline("atmosphere.pipeline", true, scene, [playerCamera]);
 pipeline.fxaaEnabled = true;
 pipeline.imageProcessingEnabled = true;
@@ -54,12 +59,14 @@ if( DOF_ENABLED ) {
     pipeline.depthOfField.focalLength   = DOF_FOCAL_LENGTH;
 }
 
+// on applique l'ambiance de la zone ou on revient à null
 export function setZoneAtmosphere(atmosphere:Atmosphere | null):void {
     zoneAtmosphere = atmosphere;
     playerCamera.maxZ = atmosphere ? ZONE_VIEW_DISTANCE : VIEW_DISTANCE;
 }
 
 hooksRenderLoop.set('atmosphere.update', () => {
+    // dans la zone on recopie l'ambiance à chaque image
     if( zoneAtmosphere ) {
         scene.fogColor.copyFrom(zoneAtmosphere.FOG_COLOR);
         scene.clearColor.set(scene.fogColor.r, scene.fogColor.g, scene.fogColor.b, 1);
@@ -69,6 +76,8 @@ hooksRenderLoop.set('atmosphere.update', () => {
         light.intensity = zoneAtmosphere.AMBIENT_INTENSITY;
         return;
     }
+
+    //plus le joueurs descend plus l'ambiance devient infernal
     const depth = Scalar.Clamp(-getPlayerPosition().y / HELL_DEPTH, 0, 1);
     Color3.LerpToRef(FOG_COLOR, HELL_FOG_COLOR, depth, scene.fogColor);
     scene.clearColor.set(scene.fogColor.r, scene.fogColor.g, scene.fogColor.b, 1);

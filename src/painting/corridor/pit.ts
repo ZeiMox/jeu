@@ -17,6 +17,7 @@ const CENTER_Y   = (TOP_Y + FLOOR_Y) / 2;
 
 export const pitRoot = new TransformNode("pit.root", scene);
 
+// création des matériaux
 const rockMaterial = new StandardMaterial("pit.rockMaterial", scene);
 rockMaterial.diffuseColor          = COLOR;
 rockMaterial.emissiveColor         = EMISSIVE;
@@ -26,7 +27,7 @@ const lavaMaterial = new StandardMaterial("pit.lavaMaterial", scene);
 lavaMaterial.emissiveColor   = LAVA_COLOR;
 lavaMaterial.diffuseColor    = Color3.Black();
 lavaMaterial.disableLighting = true;
-
+// on fait le sol et mur 
 const ground = MeshBuilder.CreateBox("pit.floor", { width:HALF_WIDTH * 2, height:WALL_THICKNESS, depth:LENGTH }, scene);
 ground.position.set(0, FLOOR_Y - WALL_THICKNESS / 2, CENTER_Z);
 ground.material        = rockMaterial;
@@ -45,7 +46,7 @@ for( const { name, x, z, width, depth } of walls ) {
     wall.parent          = pitRoot;
     wall.checkCollisions = true;
 }
-
+// on crée les fissures de lave
 let seed = LAVA_SEED;
 function random():number {
     seed = (seed * 16807) % 2147483647;
@@ -64,7 +65,7 @@ for( let i = 0; i < LAVA_COUNT; i++ ) {
     crack.parent     = pitRoot;
     crack.isPickable = false;
 }
-
+// on crée les lumières
 LIGHT_POSITIONS.forEach((position, i) => {
     const light = new PointLight(`pit.light.${i}`, position.clone(), scene);
     light.diffuse   = LIGHT_COLOR;

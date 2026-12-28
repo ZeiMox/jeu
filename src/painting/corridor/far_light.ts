@@ -4,6 +4,7 @@ import { FAR_LIGHT } from "../config.ts";
 import { hooksRenderLoop } from "../controls/refresh.ts";
 import { getPlayerPosition } from "../player.ts";
 
+// on crée la lumière
 const {
     DISTANCE, HEIGHT, MAX_Z, DIAMETER, COLOR, LIGHT_COLOR, LIGHT_INTENSITY, LIGHT_RANGE, PULSE_SPEED, PULSE_AMOUNT
 } = FAR_LIGHT;
@@ -12,6 +13,7 @@ let time = 0;
 export const farLightRoot = new TransformNode("farLight.root", scene);
 farLightRoot.position.set(0, HEIGHT, DISTANCE);
 
+// on crée la sphère
 const glowMaterial = new StandardMaterial("farLight.material", scene);
 glowMaterial.disableLighting = true;
 glowMaterial.emissiveColor   = COLOR.clone();
@@ -28,6 +30,7 @@ farLight.specular  = LIGHT_COLOR;
 farLight.intensity = LIGHT_INTENSITY;
 farLight.range     = LIGHT_RANGE;
 
+// on fait suivre la lumière au joueur
 hooksRenderLoop.set('farLight.follow', (dt:number) => {
     farLightRoot.position.z = Math.min(getPlayerPosition().z + DISTANCE, MAX_Z);
     time += dt;

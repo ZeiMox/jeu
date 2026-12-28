@@ -5,6 +5,8 @@ import { hooksRenderLoop } from "./controls/refresh.ts";
 import { getNicheWallX } from "./corridor/corridor.ts";
 import { particlesTexture } from "./particles.ts";
 
+
+//réglages
 const {
     MOVE_SPEED, HEIGHT, CAPACITY, EMIT_RATE, DEPTH, COLOR, SIZE_MIN, SIZE_MAX, LIFE_MIN, LIFE_MAX, DRIFT,
     PREWARM_CYCLES, PREWARM_STEP
@@ -14,12 +16,14 @@ let targetZ = 0;
 
 export const mistWallRoot = new TransformNode("mistWall.root", scene);
 
+//on fait une boite invisible sur toute la largeur du couloir
 const barrier = MeshBuilder.CreateBox("mistWall.barrier", { width:HALF_WIDTH * 2, height:HEIGHT, depth:DEPTH / 2 }, scene);
 barrier.position.y      = HEIGHT / 2;
 barrier.isVisible       = false;
 barrier.parent          = mistWallRoot;
 barrier.checkCollisions = true;
 
+//on fait les particules de brumes qui s'efface quand on s'avance
 const emitter = Vector3.Zero();
 const mist = new ParticleSystem("mistWall.mist", CAPACITY, scene);
 mist.particleTexture = particlesTexture;
@@ -46,6 +50,7 @@ mist.preWarmCycles     = PREWARM_CYCLES;
 mist.preWarmStepOffset = PREWARM_STEP;
 mist.start();
 
+//ca avance sans jamais dépasser le joueur
 hooksRenderLoop.set('mistWall.move', (dt:number) => {
     const z = mistWallRoot.position.z;
     if( z === targetZ ) return;
@@ -54,6 +59,7 @@ hooksRenderLoop.set('mistWall.move', (dt:number) => {
     emitter.z = mistWallRoot.position.z;
 });
 
+//on déplace le mur vers Z progressivement ou d'un coup
 export function setMistWallZ(z:number, instant:boolean = false):void {
     targetZ = z;
     if( instant ) {
@@ -61,9 +67,11 @@ export function setMistWallZ(z:number, instant:boolean = false):void {
         emitter.z = z;
     }
 }
+//on relance la brume
 export function startMistWall():void {
     mist.start();
 }
+//on arrete et efface les particules
 export function stopMistWall():void {
     mist.stop();
     mist.reset();
